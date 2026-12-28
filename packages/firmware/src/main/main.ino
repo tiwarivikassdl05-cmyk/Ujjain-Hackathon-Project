@@ -1,245 +1,105 @@
-// Firmware for MineGuard ESP8266 – operator warning prototype
-// ---------------------------------------------------------------
-// This file (packages/firmware/src/main.ino) implements the required
-// MQTT subscriber and LED/buzzer actuator behaviour, as well as
-// publishing DHT11 temperature telemetry to the backend.
-// ---------------------------------------------------------------
-
+// MineGuard vehicle unit (ESP8266 NodeMCU)
 #include <ESP8266WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
+#include "config.h"   // WIFI_SSID, WIFI_PASSWORD, MQTT_HOST, MQTT_PORT, DEVICE_ID, MQTT_USER, MQTT_PASS
 
+const uint8_t GREEN = 4, YELLOW = 12, RED = 13, BUZZER = 14;   // D2 D6 D7 D5
+const uint8_t TRIG = 15, ECHO = 5;                             // D8 D1 (ECHO via voltage divider)
+const long DANGER_CM = 30, CAUTION_CM = 80;
+const unsigned long SERVER_TIMEOUT_MS = 3000;
 
-// ----- CONFIGURATION (edit config.h) -----
-#include "config.h"
+enum Level { SAFE, CAUTION, DANGER, FAULT };
+WiFiClient net;
+PubSubClient mqtt(net);
+Level serverLevel = FAULT;
+bool estop = false;
+unsigned long lastCmd = 0, lastRange = 0, lastReconnect = 0;
+long distanceCm = -1;      // -1 = no echo
+int missed = 0;
 
-// ----- GLOBALS -----
-WiFiClient espClient;
-PubSubClient client(espClient);
-
-// DHT Sensor
-
-
-#define VIBRATION_PIN 5
-
-// LED / buzzer pins (NodeMCU D pins)
-const uint8_t GREEN_PIN   = LED_GREEN_PIN;
-const uint8_t YELLOW_PIN  = LED_YELLOW_PIN;
-const uint8_t RED_PIN     = LED_RED_PIN;
-
-
-enum RiskState { RISK_SAFE, RISK_CAUTION, RISK_DANGER, RISK_CRITICAL, RISK_FAULT };
-RiskState currentRisk = RISK_FAULT; // start in fault until first command
-
-// Non-blocking timing
-unsigned long lastTelemetryTime = 0;
-unsigned long sequenceNo = 1;
-
-// ---------------------------------------------------------------
-// Helper functions
-// ---------------------------------------------------------------
-void setActuators(RiskState state) {
-  switch (state) {
-    case RISK_SAFE:
-      digitalWrite(GREEN_PIN, HIGH);
-      digitalWrite(YELLOW_PIN, LOW);
-      digitalWrite(RED_PIN, LOW);
-      digitalWrite(BUZZER_PIN, LOW);
-      break;
-    case RISK_CAUTION:
-      digitalWrite(GREEN_PIN, LOW);
-      digitalWrite(YELLOW_PIN, HIGH);
-      digitalWrite(RED_PIN, LOW);
-      digitalWrite(BUZZER_PIN, LOW);
-      break;
-    case RISK_DANGER:
-    case RISK_CRITICAL:
-      digitalWrite(GREEN_PIN, LOW);
-      digitalWrite(YELLOW_PIN, LOW);
-      digitalWrite(RED_PIN, HIGH);
-      digitalWrite(BUZZER_PIN, HIGH);
-      break;
-    case RISK_FAULT:
-      digitalWrite(GREEN_PIN, LOW);
-      digitalWrite(YELLOW_PIN, LOW);
-      digitalWrite(RED_PIN, HIGH);
-      digitalWrite(BUZZER_PIN, LOW);
-      break;
-  }
-  currentRisk = state;
+void show(Level l) {
+  digitalWrite(GREEN, l == SAFE);
+  digitalWrite(YELLOW, l == CAUTION);
+  digitalWrite(RED, l == DANGER || l == FAULT);   // FAULT = red without buzzer
+  digitalWrite(BUZZER, l == DANGER);
 }
 
-void callback(char* topic, byte* payload, unsigned int length) {
-  Serial.print("[MQTT] Message arrived on ");
-  Serial.println(topic);
-  char msg[256];
-  if (length >= sizeof(msg)) length = sizeof(msg) - 1;
-  memcpy(msg, payload, length);
-  msg[length] = '\0';
+long readDistance() {
+  digitalWrite(TRIG, LOW);  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH); delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  unsigned long us = pulseIn(ECHO, HIGH, 25000);
+  return us ? (long)(us / 58) : -1;
+}
 
-  StaticJsonDocument<200> doc;
-  DeserializationError error = deserializeJson(doc, msg);
-  if (error) {
-    Serial.print("[MQTT] JSON parse error: ");
-    Serial.println(error.c_str());
+void onMessage(char* topic, byte* payload, unsigned int len) {
+  String t(topic);
+  if (t.endsWith("/cmd/stop")) {
+    StaticJsonDocument<128> d;
+    if (!deserializeJson(d, payload, len)) estop = d["active"] | true;
     return;
   }
-  const char* risk = doc["risk_state"];
-  if (!risk) return;
+  StaticJsonDocument<128> d;
+  if (deserializeJson(d, payload, len)) return;
+  const char* r = d["risk_state"] | "";
+  if (!strcmp(r, "SAFE")) serverLevel = SAFE;
+  else if (!strcmp(r, "CAUTION")) serverLevel = CAUTION;
+  else if (!strcmp(r, "DANGER")) serverLevel = DANGER;
+  else return;
+  lastCmd = millis();
+}
 
-  Serial.print("[MQTT] risk_state=" ); Serial.println(risk);
-
-  if (strcmp(risk, "SAFE") == 0) {
-    setActuators(RISK_SAFE);
-  } else if (strcmp(risk, "CAUTION") == 0) {
-    setActuators(RISK_CAUTION);
-  } else if (strcmp(risk, "DANGER") == 0) {
-    setActuators(RISK_DANGER);
-  } else if (strcmp(risk, "CRITICAL") == 0) {
-    setActuators(RISK_CRITICAL);
-  } else if (strcmp(risk, "FAULT") == 0) {
-    setActuators(RISK_FAULT);
-  } else {
-    Serial.println("[MQTT] Unknown risk_state");
+void reconnect() {
+  if (millis() - lastReconnect < 3000) return;   // never block the safety loop
+  lastReconnect = millis();
+  if (mqtt.connect("vehicle_" DEVICE_ID, MQTT_USER, MQTT_PASS)) {
+    mqtt.subscribe("mineguard/" DEVICE_ID "/cmd/risk", 1);
+    mqtt.subscribe("mineguard/" DEVICE_ID "/cmd/stop", 1);
   }
 }
 
-void reconnectMQTT() {
-  while (!client.connected()) {
-    Serial.print("[MQTT] Attempting connection to ");
-    Serial.print(MQTT_HOST);
-    Serial.print(":"); Serial.println(MQTT_PORT);
-    String clientId = String("esp8266_") + DEVICE_ID;
-    if (client.connect(clientId.c_str())) {
-      Serial.println("[MQTT] connected");
-      String topic = String("mineguard/") + DEVICE_ID + "/cmd/risk";
-      client.subscribe(topic.c_str());
-      Serial.print("[MQTT] subscribed to "); Serial.println(topic);
-      setActuators(RISK_SAFE);
-    } else {
-      Serial.print("[MQTT] failed, rc="); Serial.print(client.state());
-      Serial.println(" try again in 5 seconds");
-      setActuators(RISK_FAULT);
-      delay(5000);
-    }
-  }
-}
-
-void publishTelemetry() {
-  // Read temperature as Celsius (LM35 analog sensor on A0)
-  int raw = analogRead(A0); // 0-1023
-  float voltage = raw * (3.3 / 1023.0);
-  float temperatureC = voltage * 100.0; // LM35: 10 mV/°C => 100 °C/V
-  float t = temperatureC;
-  // Serial diagnostic (once per telemetry cycle)
-  Serial.print("[DIAG] LM35 raw=");
-  Serial.print(raw);
-  Serial.print(" voltage=");
-  Serial.print(voltage, 3);
-  Serial.print(" V tempC=");
-  Serial.println(temperatureC, 2);
-
-  int vibrationState = digitalRead(VIBRATION_PIN);
-  if (vibrationState == HIGH) {
-    Serial.println("[DIAG] Vibration=DETECTED");
-  } else {
-    Serial.println("[DIAG] Vibration=NONE");
-  }
-
-  // Create JSON Document for telemetry
-  // Needs adequate size for nested structures
-  DynamicJsonDocument doc(512);
-
-  doc["schema_version"] = "1.0";
-  doc["device_id"] = DEVICE_ID;
-  doc["timestamp_ms"] = millis(); // Placeholder for actual RTC/epoch time
-  doc["sequence_no"] = sequenceNo++;
-
-  JsonObject sensors = doc.createNestedObject("sensors");
-
-  // REAL Measurement
-  JsonObject temp = sensors.createNestedObject("temperature");
-  temp["value"] = t;
-  temp["unit"] = "C";
-
-  // PLACEHOLDER Measurements (required by schema)
-  JsonObject vib = sensors.createNestedObject("vibration");
-  vib["accel_x"] = 0.0;
-  vib["accel_y"] = 0.0;
-  vib["accel_z"] = 0.0;
-  vib["rms"] = (vibrationState == HIGH) ? 1.0 : 0.0;
-  vib["unit"] = "g";
-
-  JsonObject speed = sensors.createNestedObject("belt_speed");
-  speed["value"] = 0.0;
-  speed["unit"] = "m/s";
-
-  JsonObject current = sensors.createNestedObject("motor_current");
-  current["value"] = 0.0;
-  current["unit"] = "A";
-
-  // Diagnostics
-  JsonObject local_alert = doc.createNestedObject("local_alert");
-  local_alert["active"] = false;
-  local_alert["reason"] = nullptr;
-
-  doc["relay_state"] = "CLOSED";
-
-  // Actual ESP8266 Diagnostics
-  doc["wifi_rssi"] = WiFi.RSSI();
-  doc["free_heap_bytes"] = ESP.getFreeHeap();
-
-  String payload;
-  serializeJson(doc, payload);
-
-  String pubTopic = String("conveyor/") + DEVICE_ID + "/telemetry";
-  if (client.publish(pubTopic.c_str(), payload.c_str())) {
-    Serial.print("[MQTT] Published telemetry: ");
-    Serial.println(payload);
-  } else {
-    Serial.println("[MQTT] Publish failed");
-  }
-}
 void setup() {
   Serial.begin(115200);
-  Serial.println("[BOOT] MineGuard ESP8266 starting");
-
-
-
-  // Initialise pins
-  pinMode(GREEN_PIN, OUTPUT);
-  pinMode(YELLOW_PIN, OUTPUT);
-  pinMode(RED_PIN, OUTPUT);
-  pinMode(BUZZER_PIN, OUTPUT);
-  pinMode(VIBRATION_PIN, INPUT);
-  setActuators(RISK_FAULT);
-
-  // Connect Wi-Fi
-  Serial.print("[WiFi] Connecting to "); Serial.println(WIFI_SSID);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print('.');
-  }
-  Serial.println();
-  Serial.print("[WiFi] Connected, IP: "); Serial.println(WiFi.localIP());
-
-  // Setup MQTT client
-  client.setServer(MQTT_HOST, MQTT_PORT);
-  client.setCallback(callback);
+  pinMode(GREEN, OUTPUT); pinMode(YELLOW, OUTPUT); pinMode(RED, OUTPUT);
+  pinMode(BUZZER, OUTPUT); pinMode(TRIG, OUTPUT); pinMode(ECHO, INPUT);
+  show(FAULT);
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);   // do not wait: local sensing works without Wi-Fi
+  net.setTimeout(1000);
+  mqtt.setServer(MQTT_HOST, MQTT_PORT);
+  mqtt.setBufferSize(512);
+  mqtt.setSocketTimeout(2);
+  mqtt.setCallback(onMessage);
 }
 
 void loop() {
-  if (!client.connected()) {
-    reconnectMQTT();
+  if (WiFi.status() == WL_CONNECTED) {
+    if (!mqtt.connected()) reconnect(); else mqtt.loop();
   }
-  client.loop();
-  
   unsigned long now = millis();
-
-  // 2. Handle telemetry publishing
-  if (now - lastTelemetryTime >= TELEMETRY_INTERVAL) {
-    publishTelemetry();
-    lastTelemetryTime = now;
+  if (now - lastRange >= 200) {
+    lastRange = now;
+    distanceCm = readDistance();
+    missed = distanceCm < 0 ? missed + 1 : 0;
+    static uint8_t n = 0;
+    if (mqtt.connected() && ++n >= 3) {           // publish every 600 ms
+      n = 0;
+      char msg[96];
+      // No echo means "nothing in range"; 50 misses in a row is treated as a sensor fault
+      snprintf(msg, sizeof(msg), "{\"distance_cm\":%ld,\"sensor_ok\":%s}",
+               distanceCm, missed < 50 ? "true" : "false");
+      mqtt.publish("mineguard/" DEVICE_ID "/range", msg);
+    }
   }
+  Level local = SAFE;                               // works even with the server dead
+  if (distanceCm >= 0 && distanceCm <= DANGER_CM) local = DANGER;
+  else if ((distanceCm >= 0 && distanceCm <= CAUTION_CM) || missed >= 50) local = CAUTION;
+
+  bool linkOk = mqtt.connected() && lastCmd && now - lastCmd < SERVER_TIMEOUT_MS;
+  Level out;
+  if (estop || local == DANGER || (linkOk && serverLevel == DANGER)) out = DANGER;
+  else if (!linkOk) out = FAULT;
+  else out = local > serverLevel ? local : serverLevel;
+  show(out);
 }

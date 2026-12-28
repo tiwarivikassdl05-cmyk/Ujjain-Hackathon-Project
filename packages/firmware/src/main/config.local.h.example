@@ -12,3 +12,5 @@
 #define MQTT_PORT 1883
 
 #define DEVICE_ID "device001"
+#define MQTT_USER "vehicle"
+#define MQTT_PASS "YOUR_MQTT_PASSWORD"

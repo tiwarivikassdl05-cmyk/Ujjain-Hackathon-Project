@@ -28,6 +28,15 @@
 #define DEVICE_ID "device001"
 #endif
 
+// MQTT credentials (placeholders; override in config.local.h)
+#ifndef MQTT_USER
+#define MQTT_USER "vehicle"
+#endif
+
+#ifndef MQTT_PASS
+#define MQTT_PASS "YOUR_MQTT_PASSWORD"
+#endif
+
 // GPIO pin assignments
 #ifndef LED_GREEN_PIN
 #define LED_GREEN_PIN 4 // D2
