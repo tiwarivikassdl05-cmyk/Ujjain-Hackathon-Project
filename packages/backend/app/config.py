@@ -1,5 +1,5 @@
 """
-ConveyorGuard — Application Configuration
+MineGuard AI (SIH26007) — Application Configuration
 Reads all settings from environment variables / .env file.
 No secrets are hardcoded here.
 """
@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     )
 
     # Application
-    app_name: str = "ConveyorGuard"
+    app_name: str = "MineGuard AI"
     app_version: str = "0.1.0"
     debug: bool = False
     environment: str = "development"
@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     # MQTT broker (software-side config; device credentials in HARDWARE_SPEC.md)
     mqtt_host: str = "localhost"
     mqtt_port: int = 1883
-    mqtt_client_id: str = "conveyorguard-adapter"
+    mqtt_client_id: str = "mineguard-backend"
     embedded_mqtt_consumer: bool = True
     mqtt_username: str = ""
     mqtt_password: str = ""

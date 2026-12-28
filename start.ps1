@@ -1,15 +1,15 @@
 <#
 .SYNOPSIS
-    Starts the MineGuard-AI system (Backend + Frontend) on Windows PowerShell.
+    Starts the MineGuard AI (SIH26007) system on Windows PowerShell.
 .DESCRIPTION
-    Launches FastAPI Backend on port 8000 and Vite React Frontend on port 5173.
+    Launches Mosquitto (if installed), camera node, FastAPI backend (1 worker), and Vite React frontend.
 #>
 
 $ErrorActionPreference = "Stop"
 $ProjectRoot = $PSScriptRoot
 
 Write-Host "=========================================" -ForegroundColor Cyan
-Write-Host " Starting MineGuard-AI System" -ForegroundColor Cyan
+Write-Host " Starting MineGuard AI (SIH26007)" -ForegroundColor Cyan
 Write-Host "=========================================" -ForegroundColor Cyan
 
 # 1. Check Python Venv
@@ -34,32 +34,28 @@ if ($MosquittoExe) {
     Write-Host "Mosquitto not found in PATH! Ensure it is running externally." -ForegroundColor Yellow
 }
 
-# 4. Start Device Adapter
-Write-Host "Starting Device Adapter..." -ForegroundColor Green
-$AdapterProcess = Start-Process -FilePath $PythonExe -ArgumentList "-m packages.device_adapter.adapter" -WorkingDirectory $ProjectRoot -PassThru -WindowStyle Hidden
+# 4. Start Camera Node (YOLOv8n -> MQTT cv-telemetry + MJPEG :8001)
+Write-Host "Starting Camera Node..." -ForegroundColor Green
+$CVProcess = Start-Process -FilePath $PythonExe -ArgumentList "-m packages.cv_pipeline.main" -WorkingDirectory $ProjectRoot -PassThru -WindowStyle Hidden
 
-# 5. Start CV Pipeline
-Write-Host "Starting CV Pipeline (Webcam & CV Telemetry)..." -ForegroundColor Green
-$CVProcess = Start-Process -FilePath $PythonExe -ArgumentList "-m packages.cv_pipeline.main --no-gui --device CAM_MINE_01 --benchmark-frames 0 --mqtt" -WorkingDirectory $ProjectRoot -PassThru -WindowStyle Hidden
-
-# 6. Start Backend
+# 5. Start Backend (single worker; embedded MQTT consumer + 1 s safety loop)
 Write-Host "Starting Backend on http://127.0.0.1:8000..." -ForegroundColor Green
-$BackendProcess = Start-Process -FilePath $PythonExe -ArgumentList "-m uvicorn app.main:app --host 127.0.0.1 --port 8000" -WorkingDirectory (Join-Path $ProjectRoot "packages\backend") -PassThru
+$BackendProcess = Start-Process -FilePath $PythonExe -ArgumentList "-m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1" -WorkingDirectory (Join-Path $ProjectRoot "packages\backend") -PassThru
 
 Start-Sleep -Seconds 3
 
-# 7. Start Frontend
+# 6. Start Frontend
 Write-Host "Starting Frontend on http://localhost:5173..." -ForegroundColor Green
 $FrontendProcess = Start-Process -FilePath "npm.cmd" -ArgumentList "run dev" -WorkingDirectory (Join-Path $ProjectRoot "packages\frontend") -PassThru
 
 Write-Host ""
 Write-Host "=========================================" -ForegroundColor Cyan
-Write-Host " MineGuard-AI is RUNNING!" -ForegroundColor Cyan
+Write-Host " MineGuard AI (SIH26007) is RUNNING!" -ForegroundColor Cyan
 Write-Host " Frontend: http://localhost:5173" -ForegroundColor Yellow
 Write-Host " Backend:  http://127.0.0.1:8000" -ForegroundColor Yellow
 Write-Host " API Docs: http://127.0.0.1:8000/docs" -ForegroundColor Yellow
 Write-Host " Camera:   http://localhost:8001/video_feed" -ForegroundColor Yellow
-Write-Host " Admin Credentials: admin / changeme" -ForegroundColor Gray
+Write-Host " Sign in with MINEGUARD_USERNAME and MINEGUARD_PASSWORD from .env" -ForegroundColor Gray
 Write-Host "=========================================" -ForegroundColor Cyan
 Write-Host "Press Ctrl+C or close this terminal to stop."
 
@@ -69,7 +65,6 @@ try {
     Write-Host "Cleaning up processes..." -ForegroundColor Yellow
     Stop-Process -Id $BackendProcess.Id -Force -ErrorAction SilentlyContinue
     Stop-Process -Id $FrontendProcess.Id -Force -ErrorAction SilentlyContinue
-    if ($AdapterProcess) { Stop-Process -Id $AdapterProcess.Id -Force -ErrorAction SilentlyContinue }
     if ($CVProcess) { Stop-Process -Id $CVProcess.Id -Force -ErrorAction SilentlyContinue }
     if ($MosquittoProcess) { Stop-Process -Id $MosquittoProcess.Id -Force -ErrorAction SilentlyContinue }
 }

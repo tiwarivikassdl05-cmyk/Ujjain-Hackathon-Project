@@ -10,5 +10,5 @@ async def websocket_live_endpoint(websocket: WebSocket):
     Full real-time broadcast activates in P9.
     """
     await websocket.accept()
-    await websocket.send_json({"event": "CONNECTED", "message": "ConveyorGuard WS stub (activates in P9)"})
+    await websocket.send_json({"event": "CONNECTED", "message": "MineGuard AI WebSocket"})
     await websocket.close(code=1000)

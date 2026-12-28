@@ -204,6 +204,28 @@ export const DashboardPage: React.FC = () => {
     fetchData();
   };
 
+  const handleEmergencyStop = async () => {
+    try {
+      await api.post('/devices/device001/commands/emergency_stop', {});
+      addTimelineEvent('ALERT', 'DANGER', 'Emergency Stop Sent', 'Sent cmd/stop active=true to device001');
+      await fetchData();
+    } catch (err) {
+      console.error('Emergency stop failed:', err);
+      setError('Failed to send emergency stop to device001');
+    }
+  };
+
+  const handleResume = async () => {
+    try {
+      await api.post('/devices/device001/commands/resume');
+      addTimelineEvent('RESOLVE', 'SAFE', 'Resume Sent', 'Sent cmd/stop active=false to device001');
+      await fetchData();
+    } catch (err) {
+      console.error('Resume failed:', err);
+      setError('Failed to send resume to device001 (admin required)');
+    }
+  };
+
   const currentDevice = devices.find((d) => d.device_id === selectedDeviceId);
   const currentCv = selectedDeviceId ? cvData[selectedDeviceId] || null : null;
   const currentTelemetry = selectedDeviceId ? telemetryHistory[selectedDeviceId] || [] : [];
@@ -246,12 +268,26 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-2">
           {error && (
             <div className="bg-red-950/80 text-red-300 px-3 py-1.5 rounded-lg border border-red-700 text-xs font-mono">
               {error}
             </div>
           )}
+          <button
+            type="button"
+            onClick={handleEmergencyStop}
+            className="px-3 py-1.5 bg-red-700 hover:bg-red-600 text-white rounded-lg border border-red-500 text-xs font-bold uppercase tracking-wider transition-colors"
+          >
+            Emergency Stop
+          </button>
+          <button
+            type="button"
+            onClick={handleResume}
+            className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg border border-emerald-500 text-xs font-bold uppercase tracking-wider transition-colors"
+          >
+            Resume
+          </button>
           <button
             type="button"
             onClick={fetchData}

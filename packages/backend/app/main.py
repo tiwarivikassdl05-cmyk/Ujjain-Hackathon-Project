@@ -7,14 +7,16 @@ import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..')))
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Depends
+from sqlalchemy.orm import Session
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.config import settings
-from app.db import Base, engine
+from app.db import Base, engine, get_db
 from app.api.router import api_v1_router
+from app.api.v1.system import check_db_health
 from app.websocket.gateway import ws_router
 from app.services.status_monitor import monitor_device_status
 from app.services.safety_loop import run_safety_loop
@@ -48,7 +50,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
-    description="Conveyor Belt Joint Rupture and Damage Monitoring System (SIH26008)",
+    description="MineGuard AI — Driver-Assistance Warning Prototype for Low Visibility (SIH26007)",
     lifespan=lifespan,
 )
 
@@ -83,15 +85,8 @@ app.add_middleware(
 )
 
 @app.get("/health", tags=["System"])
-def root_health():
-    return {
-        "status": "healthy",
-        "db": "ok",
-        "redis": "ok",
-        "mqtt_broker": "ok",
-        "devices_online": 0,
-        "timestamp_ms": int(time.time() * 1000),
-    }
+def root_health(db: Session = Depends(get_db)):
+    return check_db_health(db)
 
 app.include_router(api_v1_router)
 app.include_router(ws_router)
