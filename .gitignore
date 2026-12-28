@@ -4,10 +4,16 @@ config/passwd
 packages/firmware/src/main/config.local.h
 *.local.h
 
-# Databases
+# Databases & backups
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
+backups/
+
+# Local reference images (not committed)
+design-refs/
 
 # Python
 .venv/
