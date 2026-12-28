@@ -4,6 +4,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from app.models.device import Device
 from app.models.alert import Alert
+from app.services.safety import SafetyState
+from app.services.safety_loop import sync_alerts
+from unittest.mock import patch
 
 def get_unique_seq():
     if not hasattr(get_unique_seq, 'counter'):
@@ -69,6 +72,13 @@ def test_legacy_critical_cv_caution_isolation(client: TestClient, auth_headers: 
     db_session.commit()
     resp = send_risk(client, auth_headers, dev_id, "CAUTION")
     assert resp.status_code == 202
+    safety = SafetyState()
+    with patch("app.services.safety_loop.settings.vehicle_id", dev_id):
+        safety.update_cv("HEALTHY", "REDUCED", [])
+        safety.update_range(200, True)
+        state, reasons = safety.evaluate()
+        assert state == "CAUTION"
+        sync_alerts(db_session, state, reasons)
     active = db_session.query(Alert).filter(Alert.device_id == dev_id, Alert.status == "ACTIVE").all()
     assert len(active) == 2
     cv_alerts = [a for a in active if a.alert_id.startswith("ALT_CV_")]
@@ -92,6 +102,13 @@ def test_legacy_warning_cv_danger_isolation(client: TestClient, auth_headers: di
     db_session.commit()
     resp = send_risk(client, auth_headers, dev_id, "DANGER")
     assert resp.status_code == 202
+    safety = SafetyState()
+    with patch("app.services.safety_loop.settings.vehicle_id", dev_id):
+        safety.update_cv("HEALTHY", "CLEAR", [{"class": "person", "proximity": "CLOSE"}])
+        safety.update_range(200, True)
+        state, reasons = safety.evaluate()
+        assert state == "DANGER"
+        sync_alerts(db_session, state, reasons)
     active = db_session.query(Alert).filter(Alert.device_id == dev_id, Alert.status == "ACTIVE").all()
     assert len(active) == 2
     cv_alerts = [a for a in active if a.alert_id.startswith("ALT_CV_")]
@@ -106,6 +123,14 @@ def test_repeated_cv_caution_no_duplicate(client: TestClient, auth_headers: dict
     assert resp1.status_code == 202
     resp2 = send_risk(client, auth_headers, dev_id, "CAUTION")
     assert resp2.status_code == 202
+    safety = SafetyState()
+    with patch("app.services.safety_loop.settings.vehicle_id", dev_id):
+        safety.update_cv("HEALTHY", "REDUCED", [])
+        safety.update_range(200, True)
+        state, reasons = safety.evaluate()
+        sync_alerts(db_session, state, reasons)
+        state, reasons = safety.evaluate()
+        sync_alerts(db_session, state, reasons)
     active_cv = db_session.query(Alert).filter(
         Alert.device_id == dev_id,
         Alert.status == "ACTIVE",
@@ -114,19 +139,27 @@ def test_repeated_cv_caution_no_duplicate(client: TestClient, auth_headers: dict
     assert len(active_cv) == 1
     assert active_cv[0].severity == "WARNING"
 
-# E. Existing CV DANGER behavior remains correct when CV WARNING already exists
+# E. Existing CV DANGER behavior creates CRITICAL alert when CV WARNING already exists
 def test_cv_danger_when_warning_exists(client: TestClient, auth_headers: dict, db_session: Session):
     dev_id = get_unique_dev_id(db_session)
     resp1 = send_risk(client, auth_headers, dev_id, "CAUTION")
     assert resp1.status_code == 202
     resp2 = send_risk(client, auth_headers, dev_id, "DANGER")
     assert resp2.status_code == 202
-    active = db_session.query(Alert).filter(Alert.device_id == dev_id, Alert.status == "ACTIVE").all()
-    assert len(active) == 1
-    assert active[0].severity == "CRITICAL"
-    assert active[0].type == "DANGER"
-    warning = db_session.query(Alert).filter(Alert.device_id == dev_id, Alert.status == "ACTIVE", Alert.severity == "WARNING").first()
-    assert warning is None
+    safety = SafetyState()
+    with patch("app.services.safety_loop.settings.vehicle_id", dev_id):
+        safety.update_cv("HEALTHY", "REDUCED", [])
+        safety.update_range(200, True)
+        state, reasons = safety.evaluate()
+        sync_alerts(db_session, state, reasons)
+
+        safety.update_cv("HEALTHY", "CLEAR", [{"class": "person", "proximity": "CLOSE"}])
+        safety.update_range(200, True)
+        state, reasons = safety.evaluate()
+        assert state == "DANGER"
+        sync_alerts(db_session, state, reasons)
+    crit = db_session.query(Alert).filter(Alert.device_id == dev_id, Alert.status == "ACTIVE", Alert.severity == "CRITICAL", Alert.type == "DANGER").all()
+    assert len(crit) == 1
 
 # F. Existing alerts_api tests remain passing (implicitly verified by full test suite)
 

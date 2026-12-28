@@ -115,29 +115,48 @@ def test_get_latest_cv_telemetry(client: TestClient, auth_headers: dict, db_sess
     assert len(data["objects"]) == 1
 
 def test_cv_alerts_generation(client: TestClient, auth_headers: dict, db_session: Session):
+    from unittest.mock import patch
+    from app.services.safety import SafetyState
+    from app.services.safety_loop import sync_alerts
     dev_id = get_unique_dev_id(db_session)
-    def send_risk(risk):
-        payload = {"schema_version": "2.0", "device_id": dev_id, "timestamp_ms": 1000, "sequence_no": get_unique_seq(), "pipeline_status": "HEALTHY", "vision": {"visibility_score": 1.0, "visibility_state": "CLEAR", "objects": []}, "risk_state": risk, "reason_codes": [risk]}
-        client.post(f"/api/v1/devices/{dev_id}/telemetry/cv-telemetry", json=payload, headers=auth_headers)
+    now = [100.0]
+    safety = SafetyState(clock=lambda: now[0])
 
-    send_risk("SAFE")
+    def eval_and_sync(vis, objs):
+        safety.update_cv("HEALTHY", vis, objs)
+        safety.update_range(200, True)
+        state, reasons = safety.evaluate()
+        with patch("app.services.safety_loop.settings.vehicle_id", dev_id):
+            sync_alerts(db_session, state, reasons)
+        return state
+
+    eval_and_sync("CLEAR", [])
+    now[0] += 3.0
+    assert eval_and_sync("CLEAR", []) == "SAFE"
     assert db_session.query(Alert).filter_by(device_id=dev_id, status="ACTIVE").count() == 0
 
-    send_risk("CAUTION")
+    assert eval_and_sync("REDUCED", []) == "CAUTION"
     assert db_session.query(Alert).filter_by(device_id=dev_id, status="ACTIVE", severity="WARNING", type="CAUTION").count() == 1
 
-    send_risk("CAUTION")
+    assert eval_and_sync("REDUCED", []) == "CAUTION"
     assert db_session.query(Alert).filter_by(device_id=dev_id, status="ACTIVE").count() == 1
 
-    send_risk("DANGER")
+    assert eval_and_sync("CLEAR", [{"class": "person", "proximity": "CLOSE"}]) == "DANGER"
     assert db_session.query(Alert).filter_by(device_id=dev_id, status="ACTIVE", severity="CRITICAL", type="DANGER").count() == 1
 
-    send_risk("SAFE")
+    eval_and_sync("CLEAR", [])
+    now[0] += 3.0
+    assert eval_and_sync("CLEAR", []) == "SAFE"
     assert db_session.query(Alert).filter(Alert.device_id==dev_id, Alert.status=="ACTIVE", Alert.alert_id.like("ALT_CV_%")).count() == 0
 
 def test_cv_alert_isolation(client: TestClient, auth_headers: dict, db_session: Session):
     import time
+    from unittest.mock import patch
+    from app.services.safety import SafetyState
+    from app.services.safety_loop import sync_alerts
     dev_id = get_unique_dev_id(db_session)
+    now = [100.0]
+    safety = SafetyState(clock=lambda: now[0])
 
     # Create an active legacy alert manually
     legacy_alert = Alert(
@@ -152,19 +171,27 @@ def test_cv_alert_isolation(client: TestClient, auth_headers: dict, db_session: 
     db_session.add(legacy_alert)
     db_session.commit()
 
-    def send_risk(risk):
-        payload = {"schema_version": "2.0", "device_id": dev_id, "timestamp_ms": 1000, "sequence_no": get_unique_seq(), "pipeline_status": "HEALTHY", "vision": {"visibility_score": 1.0, "visibility_state": "CLEAR", "objects": []}, "risk_state": risk, "reason_codes": [risk]}
-        client.post(f"/api/v1/devices/{dev_id}/telemetry/cv-telemetry", json=payload, headers=auth_headers)
+    def eval_and_sync(vis):
+        safety.update_cv("HEALTHY", vis, [])
+        safety.update_range(200, True)
+        state, reasons = safety.evaluate()
+        with patch("app.services.safety_loop.settings.vehicle_id", dev_id):
+            sync_alerts(db_session, state, reasons)
+        return state
 
     # B. active legacy alert + SAFE CV → legacy alert remains ACTIVE
-    send_risk("SAFE")
+    eval_and_sync("CLEAR")
+    now[0] += 3.0
+    assert eval_and_sync("CLEAR") == "SAFE"
     assert db_session.query(Alert).filter_by(device_id=dev_id, status="ACTIVE").count() == 1
 
     # C. active CV + active legacy + SAFE CV → only CV alert resolves
-    send_risk("CAUTION")
+    assert eval_and_sync("REDUCED") == "CAUTION"
     assert db_session.query(Alert).filter_by(device_id=dev_id, status="ACTIVE").count() == 2
 
-    send_risk("SAFE")
+    eval_and_sync("CLEAR")
+    now[0] += 3.0
+    assert eval_and_sync("CLEAR") == "SAFE"
     # CV alert is resolved, legacy alert remains active
     active_alerts = db_session.query(Alert).filter_by(device_id=dev_id, status="ACTIVE").all()
     assert len(active_alerts) == 1

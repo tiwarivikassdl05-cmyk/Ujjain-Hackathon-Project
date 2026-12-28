@@ -6,8 +6,10 @@ from typing import Optional
 from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models.device import Device
-from app.auth import get_current_user
+from app.auth import get_current_user, require_admin
 from app.config import settings
+from app.services.safety import safety
+from app.services.safety_loop import mqtt_auth
 
 router = APIRouter(prefix="/devices/{device_id}/commands", tags=["Commands"])
 
@@ -32,8 +34,8 @@ def emergency_stop(device_id: str, req: EStopRequest, db: Session = Depends(get_
     
     try:
         import paho.mqtt.publish as publish
-        topic = f"conveyor/{device_id}/cmd/emergency_stop"
-        publish.single(topic, payload=json.dumps(payload), hostname=settings.mqtt_host, port=settings.mqtt_port, qos=1)
+        safety.estop = True
+        publish.single(f"mineguard/{device_id}/cmd/stop", payload=json.dumps({"active": True}), hostname=settings.mqtt_host, port=settings.mqtt_port, qos=1, retain=True, auth=mqtt_auth())
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Failed to deliver command to MQTT broker")
 
@@ -46,7 +48,7 @@ def emergency_stop(device_id: str, req: EStopRequest, db: Session = Depends(get_
     }
 
 @router.post("/resume")
-def resume_device(device_id: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def resume_device(device_id: str, db: Session = Depends(get_db), current_user: dict = Depends(require_admin)):
     db_device = db.query(Device).filter(Device.device_id == device_id).first()
     if not db_device:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found")
@@ -62,8 +64,8 @@ def resume_device(device_id: str, db: Session = Depends(get_db), current_user: d
     
     try:
         import paho.mqtt.publish as publish
-        topic = f"conveyor/{device_id}/cmd/resume"
-        publish.single(topic, payload=json.dumps(payload), hostname=settings.mqtt_host, port=settings.mqtt_port, qos=1)
+        publish.single(f"mineguard/{device_id}/cmd/stop", payload=json.dumps({"active": False}), hostname=settings.mqtt_host, port=settings.mqtt_port, qos=1, retain=True, auth=mqtt_auth())
+        safety.estop = False
     except Exception:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Failed to deliver command to MQTT broker")
         

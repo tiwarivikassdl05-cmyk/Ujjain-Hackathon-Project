@@ -6,7 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.db import get_db
 from app.models.device import Device
 from app.schemas.device import DeviceRead, DeviceCreate, DeviceConfigUpdate, DeviceConfig, DeviceList
-from app.auth import get_current_user
+from app.auth import get_current_user, require_admin
 
 router = APIRouter(prefix="/devices", tags=["Devices"])
 
@@ -45,7 +45,7 @@ def get_device(device_id: str, db: Session = Depends(get_db), current_user: dict
     return _to_device_read(db_device)
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def register_device(device_in: DeviceCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def register_device(device_in: DeviceCreate, db: Session = Depends(get_db), current_user: dict = Depends(require_admin)):
     db_device = db.query(Device).filter(Device.device_id == device_in.device_id).first()
     if db_device:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Device already registered")
@@ -67,7 +67,7 @@ def register_device(device_in: DeviceCreate, db: Session = Depends(get_db), curr
     return {"device_id": new_device.device_id, "message": "Device registered"}
 
 @router.patch("/{device_id}/config")
-def update_device_config(device_id: str, config_in: DeviceConfigUpdate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def update_device_config(device_id: str, config_in: DeviceConfigUpdate, db: Session = Depends(get_db), current_user: dict = Depends(require_admin)):
     db_device = db.query(Device).filter(Device.device_id == device_id).first()
     if not db_device:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found")
@@ -94,7 +94,7 @@ def update_device_config(device_id: str, config_in: DeviceConfigUpdate, db: Sess
     return {"message": "Config update sent", "command_id": f"cmd_mock_{int(time.time())}"}
 
 @router.delete("/{device_id}")
-def deregister_device(device_id: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def deregister_device(device_id: str, db: Session = Depends(get_db), current_user: dict = Depends(require_admin)):
     db_device = db.query(Device).filter(Device.device_id == device_id).first()
     if not db_device:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found")

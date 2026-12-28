@@ -5,6 +5,8 @@ Creates initial admin user and demo device (ESP_DEMO01).
 import sys
 import os
 import time
+from dotenv import load_dotenv
+load_dotenv()
 
 # Add packages/backend to python path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "packages", "backend")))
@@ -20,7 +22,7 @@ def seed():
     db = SessionLocal()
     try:
         admin_username = os.getenv('MINEGUARD_USERNAME', 'admin')
-        admin_password = os.getenv('MINEGUARD_PASSWORD', 'changeme')
+        admin_password = os.environ['MINEGUARD_PASSWORD']
         existing = db.query(User).filter(User.username == admin_username).first()
         if not existing:
             admin = User(
@@ -33,7 +35,7 @@ def seed():
                 created_at=time.time(),
             )
             db.add(admin)
-            print(f"Created default admin user ({admin_username} / {admin_password})")
+            print(f"Created admin user {admin_username}")
         else:
             print("Admin user already exists")
 
@@ -63,6 +65,9 @@ def seed():
             print("Created demo device ESP_DEMO01")
         else:
             print("Device ESP_DEMO01 already exists")
+
+        if not db.query(Device).filter(Device.device_id == "device001").first():
+            db.add(Device(device_id="device001", name="Dumper 01", location="Haul road A", state="OFFLINE", online=0, health_score=100.0, registered_at=time.time()))
 
         db.commit()
         print("Database seeded successfully.")

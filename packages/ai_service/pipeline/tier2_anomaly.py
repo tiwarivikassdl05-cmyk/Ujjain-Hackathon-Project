@@ -1,4 +1,4 @@
-from typing import Dict
+from typing import Dict, Any
 import numpy as np
 from sklearn.ensemble import IsolationForest
 

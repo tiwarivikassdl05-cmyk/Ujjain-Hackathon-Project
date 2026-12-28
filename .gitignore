@@ -1,0 +1,26 @@
+# Secrets (never commit)
+.env
+config/passwd
+packages/firmware/src/main/config.local.h
+*.local.h
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / Frontend
+node_modules/
+packages/frontend/dist/
+
+# Model weights
+yolov8n.pt
+
+# OS
+.DS_Store

@@ -10,7 +10,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../.env")),
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -45,7 +45,10 @@ class Settings(BaseSettings):
     mqtt_host: str = "localhost"
     mqtt_port: int = 1883
     mqtt_client_id: str = "conveyorguard-adapter"
-    embedded_mqtt_consumer: bool = False
+    embedded_mqtt_consumer: bool = True
+    mqtt_username: str = ""
+    mqtt_password: str = ""
+    vehicle_id: str = "device001"
 
     # JWT
     jwt_secret_key: str = "CHANGE_ME_IN_PRODUCTION_THIS_IS_NOT_SAFE"

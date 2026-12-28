@@ -209,24 +209,4 @@ def evaluate_cv_risk(db: Session, device_id: str, cv_reading):
 
 
 def update_hardware_state(db: Session, device_id: str):
-    try:
-        from app.models.alert import Alert
-        assoc_device = "CAM_MINE_01" if device_id == "device001" else "device001"
-        all_active = db.query(Alert).filter(Alert.device_id.in_([device_id, assoc_device]), Alert.status == "ACTIVE").all()
-        overall = "SAFE"
-        for a in all_active:
-            if a.severity == "CRITICAL":
-                overall = "CRITICAL"
-                break
-            elif a.severity == "WARNING":
-                if overall == "SAFE":
-                    overall = "CAUTION"
-        from app.config import settings
-        import paho.mqtt.publish as publish
-        import json
-        target_device = "device001" if device_id == "CAM_MINE_01" else device_id
-        topic = f"mineguard/{target_device}/cmd/risk"
-        payload = json.dumps({"risk_state": overall})
-        publish.single(topic, payload=payload, hostname=settings.mqtt_host, port=settings.mqtt_port, qos=1)
-    except Exception as e:
-        logger.error(f"Failed to publish hardware risk: {e}")
+    """Disabled: only services/safety_loop.py commands the hardware."""

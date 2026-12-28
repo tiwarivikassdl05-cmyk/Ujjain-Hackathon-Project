@@ -17,6 +17,7 @@ from app.db import Base, engine
 from app.api.router import api_v1_router
 from app.websocket.gateway import ws_router
 from app.services.status_monitor import monitor_device_status
+from app.services.safety_loop import run_safety_loop
 
 try:
     from packages.device_adapter.consumer import mqtt_consumer
@@ -25,6 +26,8 @@ except ImportError:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.jwt_secret_key.startswith(("CHANGE_ME", "dev_insecure")) or len(settings.jwt_secret_key) < 32:
+        raise RuntimeError("Set a random JWT_SECRET_KEY (32+ characters) in .env")
     Base.metadata.create_all(bind=engine)
     
     if settings.embedded_mqtt_consumer and mqtt_consumer:
@@ -32,7 +35,11 @@ async def lifespan(app: FastAPI):
         
     status_task = asyncio.create_task(monitor_device_status())
     
+    safety_task = asyncio.create_task(run_safety_loop())
+
     yield
+
+    safety_task.cancel()
     
     status_task.cancel()
     if settings.embedded_mqtt_consumer and mqtt_consumer:

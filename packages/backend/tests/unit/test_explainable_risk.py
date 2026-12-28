@@ -188,9 +188,12 @@ def test_evidence_builder():
 
 
 def test_alerts_api_includes_explainable_evidence(client: TestClient, db_session: Session, auth_headers: dict):
-    """End-to-end API test: Ingesting hazard telemetry creates an alert containing structured explainability evidence."""
+    """End-to-end API test: safety loop alert sync produces an alert containing structured reasons evidence."""
+    from unittest.mock import patch
+    from app.services.safety import SafetyState
+    from app.services.safety_loop import sync_alerts
     dev_id = f"EXP_DEV_{int(time.time() * 1000)}"
-    dev = Device(device_id=dev_id, name="Explainability Test Conveyor", registered_at=time.time())
+    dev = Device(device_id=dev_id, name="Explainability Test Vehicle", registered_at=time.time())
     db_session.add(dev)
     db_session.commit()
 
@@ -219,6 +222,14 @@ def test_alerts_api_includes_explainable_evidence(client: TestClient, db_session
     res_ingest = client.post(f"/api/v1/devices/{dev_id}/telemetry/cv-telemetry", json=cv_payload, headers=auth_headers)
     assert res_ingest.status_code == 202
 
+    safety = SafetyState()
+    with patch("app.services.safety_loop.settings.vehicle_id", dev_id):
+        safety.update_cv("HEALTHY", "LOW", [{"class": "vehicle", "proximity": "CLOSE"}])
+        safety.update_range(200, True)
+        state, reasons = safety.evaluate()
+        assert state == "DANGER"
+        sync_alerts(db_session, state, reasons)
+
     # Query /api/v1/alerts
     res_alerts = client.get(f"/api/v1/alerts?device_id={dev_id}", headers=auth_headers)
     assert res_alerts.status_code == 200
@@ -228,18 +239,16 @@ def test_alerts_api_includes_explainable_evidence(client: TestClient, db_session
     alert = alerts_data[0]
     assert alert["severity"] == "CRITICAL"
     assert alert["type"] == "DANGER"
-    assert "CRITICAL HAZARD" in alert["message"]
-    assert "Confidence" in alert["message"]
-    
-    # Verify structured evidence snapshot
+    assert "[DANGER]" in alert["message"]
+    assert "LOW_VISIBILITY" in alert["message"]
+    assert "CLOSE_VEHICLE" in alert["message"]
+
+    # Verify structured evidence snapshot from safety_loop.sync_alerts
     assert "evidence" in alert
     evidence = alert["evidence"]
     assert evidence is not None
-    assert evidence["visibility_state"] == "LOW"
-    assert evidence["visibility_score"] == 0.25
-    assert 0.70 <= evidence["confidence"] <= 1.0
-    assert len(evidence["reasons"]) > 0
-    assert "advisory" in evidence
+    assert "LOW_VISIBILITY" in evidence["reasons"]
+    assert "CLOSE_VEHICLE" in evidence["reasons"]
 
 
 def test_realistic_mine_simulation_scenarios():

@@ -82,12 +82,12 @@ def ingest_cv_telemetry_payload(db: Session, payload: CVTelemetrySchema) -> CVTe
     
     db_device.last_seen_at = time.time()
     db_device.online = 1
-    db_device.state = "RUNNING" if payload.pipeline_status == "HEALTHY" else "ERROR"
+    db_device.state = "RUNNING" if payload.pipeline_status in ("HEALTHY", "LIVE", "SIMULATED") else "ERROR"
     
     db.flush()
     
     try:
-        evaluate_cv_risk(db, payload.device_id, new_reading)
+        pass  # alerts and hardware commands are owned by services/safety_loop.py
     except Exception as e:
         logger.error(f"CV AI alert pipeline failed during telemetry ingestion for {payload.device_id}: {e}")
         
