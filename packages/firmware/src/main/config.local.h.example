@@ -1,0 +1,14 @@
+#pragma once
+
+// ==========================================
+// LOCAL FIRMWARE SECRETS (DO NOT COMMIT!)
+// Rename this file to config.local.h
+// ==========================================
+
+#define WIFI_SSID "MY_REAL_SSID"
+#define WIFI_PASSWORD "MY_REAL_PASSWORD"
+
+#define MQTT_HOST "192.168.1.100" // Replace with real MQTT IP
+#define MQTT_PORT 1883
+
+#define DEVICE_ID "device001"

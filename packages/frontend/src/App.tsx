@@ -1,0 +1,73 @@
+import React from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { Navbar } from './components/layout/Navbar';
+import { StatusBar } from './components/layout/StatusBar';
+import { LoginPage } from './pages/LoginPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { DeviceDetailPage } from './pages/DeviceDetailPage';
+import { AlertsPage } from './pages/AlertsPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { useAuthStore } from './store/auth_store';
+
+const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  return <>{children}</>;
+};
+
+export const App: React.FC = () => {
+  const sessionExpired = useAuthStore((s) => s.sessionExpired);
+  return (
+    <div className="flex flex-col min-h-screen bg-gray-900 text-gray-100">
+      {sessionExpired && (
+        <div className="bg-red-900 text-white p-2 text-center">
+          Session expired — please log in again
+        </div>
+      )}
+      <Navbar />
+      <main className="flex-1">
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/devices"
+            element={
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/devices/:deviceId"
+            element={
+              <ProtectedRoute>
+                <DeviceDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/alerts"
+            element={
+              <ProtectedRoute>
+                <AlertsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </main>
+      <StatusBar />
+    </div>
+  );
+};
+
+export default App;
