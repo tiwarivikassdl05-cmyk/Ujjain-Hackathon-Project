@@ -214,8 +214,10 @@ export const DeviceDetailPage: React.FC = () => {
     );
   }
 
+  // Matches backend STALE_S = 3.0 in packages/backend/app/services/safety.py
+  const CV_STALE_S = 3.0;
   const ageSec = latestCv ? Math.max(0, (Date.now() - latestCv.timestamp_ms) / 1000) : null;
-  const isStale = !latestCv || cvMissing || ageSec === null || ageSec > 10;
+  const isStale = !latestCv || cvMissing || ageSec === null || ageSec > CV_STALE_S;
   const pipelineStatus = !device.online
     ? 'OFFLINE'
     : isStale
@@ -403,7 +405,7 @@ export const DeviceDetailPage: React.FC = () => {
                 <WifiOff className="w-6 h-6 text-gray-400 mx-auto mb-2" aria-hidden="true" />
                 <div className="text-sm font-bold font-mono-tabular">NO DATA</div>
                 <p className="text-xs text-[#8fa0b3] mt-1">
-                  {!device.online ? 'Device is offline.' : 'No fresh camera telemetry within 10 s.'}
+                  {!device.online ? 'Device is offline.' : `No fresh camera telemetry within ${CV_STALE_S.toFixed(1)} s.`}
                 </p>
               </div>
             ) : latestCv?.objects && latestCv.objects.length > 0 ? (

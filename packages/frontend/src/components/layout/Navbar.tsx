@@ -24,6 +24,16 @@ export const Navbar: React.FC = () => {
           <span className="text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded font-mono font-semibold hidden sm:inline-block">
             SIH26007
           </span>
+          <Link
+            to="/overview"
+            className={`text-xs font-mono px-2.5 py-1 rounded border transition-colors ${
+              location.pathname === '/overview'
+                ? 'bg-[#2F6BFF]/25 text-[#22D3EE] border-[#2F6BFF]/60 font-bold'
+                : 'text-slate-300 border-slate-700 hover:border-[#22D3EE]/60 hover:text-white'
+            }`}
+          >
+            Overview
+          </Link>
           <div className="hidden md:flex items-center space-x-1.5 px-2 py-0.5 rounded-full bg-emerald-950/60 border border-emerald-800 text-[11px] text-emerald-400 font-mono">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span>AI Edge Active</span>

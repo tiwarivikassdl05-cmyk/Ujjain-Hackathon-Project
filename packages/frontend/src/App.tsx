@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { Navbar } from './components/layout/Navbar';
 import { StatusBar } from './components/layout/StatusBar';
 import { LoginPage } from './pages/LoginPage';
+import { LandingPage } from './pages/LandingPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DeviceDetailPage } from './pages/DeviceDetailPage';
 import { AlertsPage } from './pages/AlertsPage';
@@ -29,6 +30,7 @@ export const App: React.FC = () => {
       <Navbar />
       <main className="flex-1">
         <Routes>
+          <Route path="/overview" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route
             path="/"

@@ -89,4 +89,34 @@ describe('DeviceDetailPage', () => {
     expect(screen.getByText('person')).toBeInTheDocument();
     expect(screen.getByText('[DANGER] CLOSE_PERSON')).toBeInTheDocument();
   });
+
+  it('shows NO DATA when latest CV frame is stale (>3 s) even if device is online', async () => {
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/devices/device001') {
+        return { data: { device_id: 'device001', name: 'Dumper 01', location: 'Haul road A', online: true, state: 'RUNNING' } };
+      }
+      if (url === '/devices/device001/cv/latest') {
+        return {
+          data: {
+            device_id: 'device001',
+            timestamp_ms: Date.now() - 4500, // older than STALE_S = 3.0 s
+            sequence_no: 43,
+            pipeline_status: 'LIVE',
+            visibility_score: 0.9,
+            visibility_state: 'CLEAR',
+            risk_state: 'SAFE',
+            reason_codes: [],
+            objects: [],
+          },
+        };
+      }
+      return { data: { alerts: [] } };
+    });
+    renderAt();
+    await waitFor(() => {
+      expect(screen.getByText('Dumper 01')).toBeInTheDocument();
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('NO DATA');
+    expect(screen.getByText(/within 3\.0 s/i)).toBeInTheDocument();
+  });
 });
