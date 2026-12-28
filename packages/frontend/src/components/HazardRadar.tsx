@@ -36,24 +36,23 @@ interface HazardRadarProps {
 }
 
 export const HazardRadar: React.FC<HazardRadarProps> = ({ cvData, isStale = false }) => {
-  // Use cvData if available; otherwise provide standard SAFE baseline standby
-  const activeCv: CVTelemetry = cvData || {
-    device_id: 'ESP_DEMO01',
-    timestamp_ms: Date.now(),
-    sequence_no: 1000,
-    pipeline_status: 'HEALTHY',
-    visibility_score: 0.98,
-    visibility_state: 'CLEAR',
-    risk_state: 'SAFE',
-    reason_codes: [],
-    objects: [],
-  };
+  if (!cvData || isStale) {
+    return (
+      <div className="bg-gray-800 border border-gray-600 rounded-xl p-8 text-center text-gray-200 shadow-xl">
+        <div className="text-2xl font-black tracking-wider uppercase">NO DATA</div>
+        <p className="mt-2 text-xs font-mono text-gray-400">
+          {isStale ? 'Camera feed is stale or offline.' : 'No camera telemetry received yet.'}
+        </p>
+      </div>
+    );
+  }
 
-  const isActuallyOffline = isStale && activeCv.pipeline_status === 'OFFLINE';
+  const activeCv: CVTelemetry = cvData;
+  const isActuallyOffline = activeCv.pipeline_status === 'OFFLINE';
 
-  const visScore = activeCv.visibility_score ?? 1.0;
-  const visState = isActuallyOffline ? 'OFFLINE' : (activeCv.visibility_state || 'CLEAR');
-  const riskState = isActuallyOffline ? 'OFFLINE' : (activeCv.risk_state || 'SAFE');
+  const visScore = activeCv.visibility_score ?? 0;
+  const visState = isActuallyOffline ? 'OFFLINE' : (activeCv.visibility_state || 'NO DATA');
+  const riskState = isActuallyOffline ? 'OFFLINE' : (activeCv.risk_state || 'NO DATA');
   const objects = (!isActuallyOffline && activeCv.objects) ? activeCv.objects : [];
   const hasLowVisReason = activeCv.reason_codes?.some(
     (c) => c.includes('VISIBILITY') || c.includes('FOG') || c.includes('DUST')

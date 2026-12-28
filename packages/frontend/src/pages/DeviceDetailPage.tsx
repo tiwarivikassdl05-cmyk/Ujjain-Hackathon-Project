@@ -55,8 +55,7 @@ export const DeviceDetailPage: React.FC = () => {
       setDevice(devRes.data);
       
       try {
-        const cvTargetId = deviceId === 'device001' ? 'CAM_MINE_01' : deviceId;
-        const cvRes = await api.get(`/devices/${cvTargetId}/cv/latest`);
+        const cvRes = await api.get(`/devices/${deviceId}/cv/latest`);
         setLatestCv(cvRes.data);
       } catch {
         setLatestCv(null);

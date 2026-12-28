@@ -19,7 +19,7 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 import { HazardRadar, CVTelemetry } from '../components/HazardRadar';
 import { TelemetryTrendChart, TelemetryPoint } from '../components/TelemetryTrendChart';
 import { ExplainabilityDrawer, AlertEvidence } from '../components/ExplainabilityDrawer';
-import { ScenarioController } from '../components/ScenarioController';
+import { SafetyBanner } from '../components/SafetyBanner';
 
 interface DeviceItem {
   device_id: string;
@@ -86,8 +86,7 @@ export const DashboardPage: React.FC = () => {
       for (const dev of devList) {
         // Fetch CV latest
         try {
-          const cvTargetId = dev.device_id === 'device001' ? 'CAM_MINE_01' : dev.device_id;
-          const cvRes = await api.get(`/devices/${cvTargetId}/cv/latest`);
+          const cvRes = await api.get(`/devices/${dev.device_id}/cv/latest`);
           if (cvRes.data) {
             newCvData[dev.device_id] = cvRes.data;
           }
@@ -137,7 +136,7 @@ export const DashboardPage: React.FC = () => {
                        alerts.some((a) => a.severity === 'WARNING' || a.severity === 'MEDIUM');
     if (hasCaution) return { level: 'CAUTION', color: 'bg-amber-950 border-amber-600 text-amber-300', pulse: false };
 
-    return { level: 'SAFE', color: 'bg-emerald-950 border-emerald-600 text-emerald-300', pulse: false };
+    return { level: 'NO DATA', color: 'bg-gray-800 border-gray-600 text-gray-200', pulse: false };
   }, [alerts, cvData]);
 
   // Lowest visibility across monitored devices
@@ -224,6 +223,8 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-6 space-y-6">
+      <SafetyBanner />
+
       {/* 1. TOP COMMAND CENTER HEADER */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div>
@@ -239,7 +240,7 @@ export const DashboardPage: React.FC = () => {
                 </span>
               </div>
               <p className="text-xs md:text-sm text-slate-400 mt-0.5">
-                Safe Mine Vehicle Operation & Real-Time Predictive Risk Intelligence in Low Visibility
+                Safe Mine Vehicle Operation & Real-Time Risk Warning in Low Visibility
               </p>
             </div>
           </div>
@@ -263,59 +264,7 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* 2. MINE OVERVIEW KPI BANNER */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* KPI 1: Overall Threat Level (Multimodal Fusion) */}
-        <div className={`rounded-xl border p-4 shadow-lg backdrop-blur-md transition-all ${mineOverallStatus.color}`}>
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-mono uppercase tracking-wider opacity-80">Overall Mine Risk</span>
-            {mineOverallStatus.pulse ? (
-              <ShieldAlert className="w-5 h-5 text-red-400 animate-pulse" />
-            ) : (
-              <ShieldCheck className="w-5 h-5 text-emerald-400" />
-            )}
-          </div>
-          <div className="mt-2 flex items-baseline space-x-2">
-            <h2
-              aria-label={`Risk state ${mineOverallStatus.level}`}
-              className="text-3xl font-black tracking-widest uppercase"
-            >
-              {mineOverallStatus.level}
-            </h2>
-            <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-black/40 border border-current opacity-90">
-              Multimodal Fusion
-            </span>
-          </div>
-
-          {/* Multimodal Stream Breakdown */}
-          <div className="mt-2.5 pt-2 border-t border-slate-700/60 grid grid-cols-2 gap-1.5 text-[10px] font-mono">
-            <div className="bg-black/30 p-1.5 rounded border border-slate-700/50">
-              <span className="opacity-75 block text-[9px] uppercase">Perception (CV):</span>
-              <span className={`font-bold uppercase ${
-                currentCv?.risk_state === 'DANGER' ? 'text-red-300' :
-                currentCv?.risk_state === 'CAUTION' ? 'text-amber-300' : 'text-emerald-300'
-              }`}>
-                {currentCv?.risk_state || 'SAFE'}
-              </span>
-            </div>
-            <div className="bg-black/30 p-1.5 rounded border border-slate-700/50">
-              <span className="opacity-75 block text-[9px] uppercase">Sensors (Equip):</span>
-              <span className={`font-bold uppercase ${
-                equipmentRiskState === 'CRITICAL' ? 'text-rose-300' :
-                equipmentRiskState === 'WARNING' ? 'text-amber-300' : 'text-emerald-300'
-              }`}>
-                {equipmentRiskState}
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-2 text-[10px] opacity-85 leading-tight font-mono">
-            {mineOverallStatus.level === 'CRITICAL' && 'Fused Decision: Equipment mechanical trip (CRITICAL) takes precedence -> Catastrophic asset failure risk.'}
-            {mineOverallStatus.level === 'DANGER' && 'Fused Decision: Optical perception hazard (DANGER) takes precedence -> Collision or zero-visibility halt.'}
-            {mineOverallStatus.level === 'CAUTION' && 'Fused Decision: Cautionary risk in CV or Telemetry -> Operator speed reduction advised.'}
-            {mineOverallStatus.level === 'SAFE' && 'Fused Decision: Both vision & equipment streams within calibrated nominal safety envelopes.'}
-          </div>
-        </div>
-
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* KPI 2: Monitored Fleet */}
         <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 shadow-lg">
           <div className="flex items-center justify-between">
@@ -379,23 +328,23 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Multimodal AI Risk Fusion Architecture Explainer Strip */}
+      {/* Safety Decision Strip */}
       <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex flex-col md:flex-row md:items-center justify-between text-xs font-mono gap-2 shadow-md">
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-2 py-0.5 rounded bg-blue-950/80 text-blue-300 border border-blue-800 text-[10px] font-bold uppercase tracking-wider">
-            Multimodal AI Fusion Architecture
+            Fail-Safe Vehicle Warning Status
           </span>
           <span className="text-slate-300">
-            Perception Model (<span className={currentCv?.risk_state === 'DANGER' ? 'text-red-400 font-bold' : currentCv?.risk_state === 'CAUTION' ? 'text-amber-400 font-bold' : 'text-emerald-400 font-bold'}>{currentCv?.risk_state || 'SAFE'}</span>) + Equipment Isolation Forest (<span className={equipmentRiskState === 'CRITICAL' ? 'text-rose-400 font-bold' : equipmentRiskState === 'WARNING' ? 'text-amber-400 font-bold' : 'text-emerald-400 font-bold'}>{equipmentRiskState}</span>)
+            Camera (<span className={currentCv?.risk_state === 'DANGER' ? 'text-red-400 font-bold' : currentCv?.risk_state === 'CAUTION' ? 'text-amber-400 font-bold' : currentCv?.risk_state === 'SAFE' ? 'text-emerald-400 font-bold' : 'text-gray-400 font-bold'}>{currentCv?.risk_state || 'NO DATA'}</span>) + Vehicle Telemetry (<span className={equipmentRiskState === 'CRITICAL' ? 'text-rose-400 font-bold' : equipmentRiskState === 'WARNING' ? 'text-amber-400 font-bold' : 'text-emerald-400 font-bold'}>{equipmentRiskState}</span>)
           </span>
         </div>
         <div className="flex items-center space-x-2 text-[11px] text-slate-400 shrink-0">
-          <span>Fused Threat Decision:</span>
+          <span>Active Status:</span>
           <span className={`px-2.5 py-0.5 rounded font-bold uppercase font-mono ${
             mineOverallStatus.level === 'CRITICAL' ? 'bg-rose-950 text-rose-300 border border-rose-800 animate-pulse' :
             mineOverallStatus.level === 'DANGER' ? 'bg-red-950 text-red-300 border border-red-800' :
             mineOverallStatus.level === 'CAUTION' ? 'bg-amber-950 text-amber-300 border border-amber-800' :
-            'bg-emerald-950 text-emerald-300 border border-emerald-800'
+            'bg-gray-800 text-gray-300 border border-gray-600'
           }`}>
             {mineOverallStatus.level}
           </span>
@@ -673,13 +622,7 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 5. SIMULATED SCENARIO INJECTOR FOR SIH EVALUATION */}
-      <ScenarioController
-        deviceId={selectedDeviceId}
-        onScenarioInjected={handleScenarioInjected}
-      />
-
-      {/* 6. EXPLAINABILITY INSPECTOR MODAL DRAWER */}
+      {/* 5. EXPLAINABILITY INSPECTOR MODAL DRAWER */}
       <ExplainabilityDrawer
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
