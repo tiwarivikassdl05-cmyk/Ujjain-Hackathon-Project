@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import {
-  Shield,
   AlertTriangle,
   Eye,
   Cpu,
@@ -13,6 +12,7 @@ import {
   Radio,
 } from 'lucide-react';
 import { api } from '../api/client';
+import { MineGuardMark } from '../components/MineGuardMark';
 import { HazardRadar, CVTelemetry } from '../components/HazardRadar';
 import { TelemetryTrendChart, TelemetryPoint } from '../components/TelemetryTrendChart';
 import { ExplainabilityDrawer, AlertEvidence } from '../components/ExplainabilityDrawer';
@@ -278,8 +278,8 @@ export const DashboardPage: React.FC = () => {
       <div className="sticky top-0 z-30 bg-[#0b0f14]/95 backdrop-blur-md border-b border-[#24303e] px-4 md:px-6 py-3 shadow-lg">
         <div className="max-w-[1600px] mx-auto flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#161f2b] border border-[#334357] flex items-center justify-center shrink-0">
-              <Shield className="w-5 h-5 text-amber-400" aria-hidden="true" />
+            <div className="w-10 h-10 rounded-lg bg-[#111821] border border-[#24303e] flex items-center justify-center shrink-0">
+              <MineGuardMark className="w-7 h-7" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -355,7 +355,7 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* MAIN COCKPIT CONTENT */}
-      <div className="max-w-[1600px] mx-auto px-4 md:px-6 py-4 space-y-4">
+      <div className="max-w-[1600px] mx-auto px-4 md:px-6 py-4 space-y-4 mg-page-enter">
         {/* 1. LARGEST ELEMENT ON SCREEN: Fused Safety Banner */}
         <SafetyBanner onStateChange={handleSafetyStateChange} />
 
@@ -546,6 +546,29 @@ export const DashboardPage: React.FC = () => {
                     <span className="truncate">{backendLinkStatus.label}</span>
                   </div>
                 </div>
+              </div>
+
+              {/* Custom SVG live signal-flow diagram (driven by real /safety/state status) */}
+              <div className="mg-subpanel rounded-lg p-2.5" aria-label="Sensor fusion signal flow">
+                <svg viewBox="0 0 460 72" className="w-full h-auto" role="img" aria-label="Camera and range sensor feeding the 1 second backend safety loop">
+                  <rect x="4" y="14" width="114" height="44" rx="7" fill="#111821" stroke={cameraLinkStatus.label === 'NO DATA' ? '#4b5563' : cameraLinkStatus.label === 'CAUTION' ? '#f59e0b' : '#10b981'} strokeWidth="1.5" />
+                  <text x="61" y="33" textAnchor="middle" fill="#eef2f6" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">CAMERA</text>
+                  <text x="61" y="48" textAnchor="middle" fill="#8fa0b3" fontSize="9" fontFamily="JetBrains Mono, monospace">{cameraLinkStatus.label}</text>
+
+                  <line x1="118" y1="36" x2="173" y2="36" stroke={isServerConnected && !hasReason('CAMERA_NO_DATA') ? '#10b981' : '#6b7280'} strokeWidth="2" className={isServerConnected ? 'mg-flow-dash' : ''} />
+                  <polygon points="173,32 181,36 173,40" fill={isServerConnected && !hasReason('CAMERA_NO_DATA') ? '#10b981' : '#6b7280'} />
+
+                  <rect x="181" y="8" width="98" height="56" rx="8" fill="#111821" stroke={!isServerConnected ? '#4b5563' : safetyState.risk_state === 'DANGER' ? '#ef4444' : safetyState.risk_state === 'CAUTION' ? '#f59e0b' : '#10b981'} strokeWidth="2" />
+                  <text x="230" y="29" textAnchor="middle" fill="#8fa0b3" fontSize="8.5" fontFamily="JetBrains Mono, monospace">1 s LOOP</text>
+                  <text x="230" y="47" textAnchor="middle" fill="#eef2f6" fontSize="11.5" fontWeight="800" fontFamily="JetBrains Mono, monospace">{safetyState.risk_state}</text>
+
+                  <line x1="342" y1="36" x2="287" y2="36" stroke={isServerConnected && !hasReason('RANGE_SENSOR_NO_DATA') ? (hasReason('OBSTACLE_VERY_CLOSE') ? '#ef4444' : '#10b981') : '#6b7280'} strokeWidth="2" className={isServerConnected ? 'mg-flow-dash' : ''} />
+                  <polygon points="287,32 279,36 287,40" fill={isServerConnected && !hasReason('RANGE_SENSOR_NO_DATA') ? (hasReason('OBSTACLE_VERY_CLOSE') ? '#ef4444' : '#10b981') : '#6b7280'} />
+
+                  <rect x="342" y="14" width="114" height="44" rx="7" fill="#111821" stroke={!isServerConnected || hasReason('RANGE_SENSOR_NO_DATA') ? '#4b5563' : hasReason('OBSTACLE_VERY_CLOSE') ? '#ef4444' : hasReason('OBSTACLE_AHEAD') ? '#f59e0b' : '#10b981'} strokeWidth="1.5" />
+                  <text x="399" y="33" textAnchor="middle" fill="#eef2f6" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">HC-SR04</text>
+                  <text x="399" y="48" textAnchor="middle" fill="#8fa0b3" fontSize="9" fontFamily="JetBrains Mono, monospace">{rangeZoneText}</text>
+                </svg>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-[11px]">

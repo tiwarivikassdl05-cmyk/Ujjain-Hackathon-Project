@@ -138,24 +138,49 @@ export const HazardRadar: React.FC<HazardRadarProps> = ({ cvData, isStale = fals
 
         {/* Atmospheric Fog / Dust Plume Simulation Layer */}
         <div
-          className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-700 to-amber-100/30 pointer-events-none transition-opacity duration-700"
+          className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-700 to-amber-100/30 pointer-events-none transition-opacity duration-300"
           style={{ opacity: fogOpacity }}
         />
 
-        {/* Proximity Distance Arc Guidelines (Calibrated in meters) */}
-        <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-30" viewBox="0 0 400 200">
-          <ellipse cx="200" cy="200" rx="180" ry="140" fill="none" stroke="#22c55e" strokeWidth="1" strokeDasharray="4 4" />
-          <ellipse cx="200" cy="200" rx="120" ry="90" fill="none" stroke="#eab308" strokeWidth="1" strokeDasharray="4 4" />
-          <ellipse cx="200" cy="200" rx="60" ry="45" fill="none" stroke="#ef4444" strokeWidth="1.5" strokeDasharray="3 3" />
-          <text x="205" y="65" fill="#22c55e" fontSize="8" fontFamily="monospace">FAR ZONE (&gt;40m)</text>
-          <text x="205" y="115" fill="#eab308" fontSize="8" fontFamily="monospace">MEDIUM ZONE (15-40m)</text>
-          <text x="205" y="160" fill="#ef4444" fontSize="8" fontFamily="monospace">CRITICAL CLOSE (&lt;15m)</text>
+        {/* Proximity Distance Arc Guidelines + Custom SVG Radar Sweep Cone */}
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="mgSweepGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop
+                offset="0%"
+                stopColor={riskState === 'DANGER' ? '#ef4444' : riskState === 'CAUTION' ? '#f59e0b' : '#10b981'}
+                stopOpacity="0.38"
+              />
+              <stop
+                offset="100%"
+                stopColor={riskState === 'DANGER' ? '#ef4444' : riskState === 'CAUTION' ? '#f59e0b' : '#10b981'}
+                stopOpacity="0.02"
+              />
+            </linearGradient>
+          </defs>
+          {!isActuallyOffline && (
+            <g className="mg-radar-sweep">
+              <path d="M 200 200 L 145 14 A 194 194 0 0 1 200 6 Z" fill="url(#mgSweepGrad)" />
+              <line
+                x1="200"
+                y1="200"
+                x2="200"
+                y2="6"
+                stroke={riskState === 'DANGER' ? '#f87171' : riskState === 'CAUTION' ? '#fbbf24' : '#34d399'}
+                strokeWidth="1.5"
+                strokeOpacity="0.7"
+              />
+            </g>
+          )}
+          <g opacity="0.35">
+            <ellipse cx="200" cy="200" rx="180" ry="140" fill="none" stroke="#22c55e" strokeWidth="1" strokeDasharray="4 4" />
+            <ellipse cx="200" cy="200" rx="120" ry="90" fill="none" stroke="#eab308" strokeWidth="1" strokeDasharray="4 4" />
+            <ellipse cx="200" cy="200" rx="60" ry="45" fill="none" stroke="#ef4444" strokeWidth="1.5" strokeDasharray="3 3" />
+            <text x="205" y="65" fill="#22c55e" fontSize="8" fontFamily="monospace">FAR ZONE (&gt;40m)</text>
+            <text x="205" y="115" fill="#eab308" fontSize="8" fontFamily="monospace">MEDIUM ZONE (15-40m)</text>
+            <text x="205" y="160" fill="#ef4444" fontSize="8" fontFamily="monospace">CRITICAL CLOSE (&lt;15m)</text>
+          </g>
         </svg>
-
-        {/* Radar Scanning Line Sweep (Subtle Continuous Sweep) */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-15">
-          <div className="w-full h-full bg-gradient-to-b from-transparent via-cyan-400/20 to-transparent animate-pulse" />
-        </div>
 
         {/* Vehicle Origin / Direction */}
         <div className="absolute bottom-2 flex flex-col items-center z-20">
@@ -216,7 +241,7 @@ export const HazardRadar: React.FC<HazardRadarProps> = ({ cvData, isStale = fals
             return (
               <div
                 key={i}
-                className={`absolute border-2 rounded transition-all duration-500 flex flex-col justify-between p-1.5 shadow-xl backdrop-blur-xs z-10 ${boxColor}`}
+                className={`absolute border-2 rounded flex flex-col justify-between p-1.5 shadow-xl backdrop-blur-xs z-10 ${boxColor}`}
                 style={{
                   left: `${left}%`,
                   top: `${top}%`,
