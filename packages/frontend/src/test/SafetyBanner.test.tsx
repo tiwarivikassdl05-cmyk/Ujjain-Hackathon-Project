@@ -15,7 +15,8 @@ describe('SafetyBanner', () => {
     await waitFor(() => {
       const status = screen.getByRole('status');
       expect(status).toHaveTextContent('NO DATA');
-      expect(status.className).toContain('bg-gray-600');
+      expect(status.className).toContain('bg-[#6B7280]');
+      expect(status.className).not.toContain('mg-danger-pulse');
     });
   });
 
@@ -25,12 +26,12 @@ describe('SafetyBanner', () => {
     await waitFor(() => {
       const status = screen.getByRole('status');
       expect(status).toHaveTextContent('SAFE');
-      expect(status.className).toContain('bg-emerald-600');
+      expect(status.className).toContain('bg-[#15803D]');
       expect(status.className).not.toContain('mg-danger-pulse');
     });
   });
 
-  it('shows CAUTION in amber with reasons', async () => {
+  it('shows CAUTION in amber with dark text and reasons', async () => {
     vi.spyOn(api, 'get').mockResolvedValueOnce({
       data: { risk_state: 'CAUTION', reasons: ['LOW_VISIBILITY'] },
     });
@@ -39,7 +40,8 @@ describe('SafetyBanner', () => {
       const status = screen.getByRole('status');
       expect(status).toHaveTextContent('CAUTION');
       expect(status).toHaveTextContent('LOW_VISIBILITY');
-      expect(status.className).toContain('bg-amber-600');
+      expect(status.className).toContain('bg-[#F59E0B]');
+      expect(status.className).toContain('text-[#14202A]');
     });
   });
 
@@ -52,7 +54,7 @@ describe('SafetyBanner', () => {
       const status = screen.getByRole('status');
       expect(status).toHaveTextContent('DANGER');
       expect(status).toHaveTextContent('OBSTACLE_VERY_CLOSE');
-      expect(status.className).toContain('bg-red-600');
+      expect(status.className).toContain('bg-[#DC2626]');
       expect(status.className).toContain('mg-danger-pulse');
     });
   });

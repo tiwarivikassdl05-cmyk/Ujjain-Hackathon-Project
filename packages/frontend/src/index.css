@@ -2,8 +2,65 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Direction A: Dark Industrial Command Cockpit tokens */
+/* Locally bundled Urbanist (SIL OFL) — zero new npm dependencies, zero CDN requests */
+@font-face {
+  font-family: 'Urbanist';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/urbanist-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Urbanist';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./assets/fonts/urbanist-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Urbanist';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/urbanist-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Urbanist';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./assets/fonts/urbanist-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Urbanist';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('./assets/fonts/urbanist-latin-800-normal.woff2') format('woff2');
+}
+
+/* Corbel-inspired Ocean light theme tokens + legacy tokens for unmigrated pages */
 :root {
+  --oc-bg: #E4EBF0;
+  --oc-blob-1: #B4D3EF;
+  --oc-blob-2: #B6E2E6;
+  --oc-blob-3: #CFE0F3;
+  --oc-text: #14202A;
+  --oc-muted: #4A6072;
+  --oc-primary: #2A6F9A;
+  --oc-deep: #173F5F;
+  --oc-dock: #14202A;
+  --oc-tile-1: #9FCBEF;
+  --oc-tile-2: #9FDCE0;
+  --oc-tile-3: #CFE3F5;
+  --oc-tile-4: #8FC6D6;
+
+  --oc-safe: #15803D;
+  --oc-caution: #F59E0B;
+  --oc-danger: #DC2626;
+  --oc-nodata: #6B7280;
+
+  /* Kept for pages not yet migrated to Ocean */
   --mg-bg: #0b0f14;
   --mg-panel: #111821;
   --mg-panel-2: #161f2b;
@@ -13,19 +70,20 @@
   --mg-muted: #8fa0b3;
   --mg-cobalt: #2F6BFF;
   --mg-cyan: #22D3EE;
-  --mg-safe: #059669;
-  --mg-caution: #d97706;
-  --mg-danger: #dc2626;
-  --mg-nodata: #4b5563;
-  --mg-font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --mg-font-sans: 'Urbanist', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --mg-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 body {
   margin: 0;
   font-family: var(--mg-font-sans);
-  background-color: var(--mg-bg);
-  color: var(--mg-text);
+  background-color: var(--oc-bg);
+  color: var(--oc-text);
+}
+
+.font-urbanist {
+  font-family: var(--mg-font-sans);
 }
 
 .font-mono-tabular {
@@ -33,6 +91,33 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Ocean translucent glass panels (22px radius) */
+.oc-panel {
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 22px;
+  box-shadow:
+    0 18px 40px -24px rgba(20, 32, 42, 0.22),
+    0 4px 12px -4px rgba(20, 32, 42, 0.06);
+}
+
+.oc-subpanel {
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  border-radius: 16px;
+}
+
+.oc-pill-bar {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 12px 30px -18px rgba(20, 32, 42, 0.18);
+}
+
+/* Dark tokens retained for Device Detail / Landing / Login until migrated */
 .mg-panel {
   background-color: var(--mg-panel);
   border: 1px solid var(--mg-border);
@@ -43,106 +128,121 @@ body {
   border: 1px solid var(--mg-border);
 }
 
-/* Subtle card entrance (visible immediately even at start) */
+/* Ocean ambient drifting blobs */
+@keyframes oc-blob-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(38px, 26px, 0) scale(1.06); }
+}
+@keyframes oc-blob-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-32px, 34px, 0) scale(1.08); }
+}
+@keyframes oc-blob-drift-c {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(24px, -28px, 0) scale(0.96); }
+}
+
+.oc-blob-a { animation: oc-blob-drift-a 20s ease-in-out infinite; }
+.oc-blob-b { animation: oc-blob-drift-b 24s ease-in-out infinite; }
+.oc-blob-c { animation: oc-blob-drift-c 22s ease-in-out infinite; }
+
+/* Staggered card entrances (visible immediately — never hides critical status) */
 @keyframes mg-card-enter {
-  from {
-    opacity: 0.9;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0.88; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mg-page-enter {
+  from { opacity: 0.94; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Alerts sliding in */
+@keyframes oc-alert-slide {
+  from { opacity: 0.8; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Drawing chart lines */
+@keyframes oc-chart-draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
 }
 
 /* Calm DANGER ring pulse — no frantic flashing or layout shift */
 @keyframes mg-danger-pulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55), 0 12px 28px -8px rgba(220, 38, 38, 0.4);
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45), 0 18px 34px -12px rgba(220, 38, 38, 0.36);
   }
   50% {
-    box-shadow: 0 0 0 10px rgba(220, 38, 38, 0), 0 16px 34px -8px rgba(220, 38, 38, 0.55);
-  }
-}
-
-@keyframes mg-page-enter {
-  from {
-    opacity: 0.94;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    box-shadow: 0 0 0 10px rgba(220, 38, 38, 0), 0 20px 38px -10px rgba(220, 38, 38, 0.48);
   }
 }
 
 /* Custom SVG radar sweep rotation inside HazardRadar */
 @keyframes mg-radar-sweep {
-  0% {
-    transform: rotate(-68deg);
-  }
-  50% {
-    transform: rotate(68deg);
-  }
-  100% {
-    transform: rotate(-68deg);
-  }
+  0% { transform: rotate(-68deg); }
+  50% { transform: rotate(68deg); }
+  100% { transform: rotate(-68deg); }
 }
 
-/* Animated dashed data-flow paths for sensor fusion diagram */
+/* Animated dashed data-flow paths */
 @keyframes mg-flow-dash {
-  to {
-    stroke-dashoffset: -24;
-  }
+  to { stroke-dashoffset: -24; }
 }
 
-.mg-page-enter {
-  animation: mg-page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
+.mg-page-enter { animation: mg-page-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .mg-radar-sweep {
   transform-box: view-box;
   transform-origin: 200px 200px;
   animation: mg-radar-sweep 4.4s ease-in-out infinite;
 }
-
 .mg-flow-dash {
   stroke-dasharray: 5 7;
   animation: mg-flow-dash 1.8s linear infinite;
 }
-
-.mg-enter {
-  animation: mg-card-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.oc-alert-slide {
+  animation: oc-alert-slide 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-
-.mg-enter-d1 {
-  animation-delay: 40ms;
+.oc-chart-draw {
+  animation: oc-chart-draw 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+.mg-enter { animation: mg-card-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.mg-enter-d1 { animation-delay: 45ms; }
+.mg-enter-d2 { animation-delay: 90ms; }
+.mg-enter-d3 { animation-delay: 135ms; }
+.mg-enter-d4 { animation-delay: 180ms; }
+.mg-danger-pulse { animation: mg-danger-pulse 2.6s ease-in-out infinite; }
+.mg-value-transition { transition: width 260ms ease-out, color 160ms ease-out, background-color 160ms ease-out; }
 
-.mg-enter-d2 {
-  animation-delay: 80ms;
-}
-
-.mg-enter-d3 {
-  animation-delay: 120ms;
-}
-
-.mg-danger-pulse {
-  animation: mg-danger-pulse 2.4s ease-in-out infinite;
-}
-
-.mg-value-transition {
-  transition: width 260ms ease-out, color 160ms ease-out, background-color 160ms ease-out;
+/* Strict NO DATA rule: zero motion when data is missing */
+[data-no-data="true"] .oc-blob-a,
+[data-no-data="true"] .oc-blob-b,
+[data-no-data="true"] .oc-blob-c,
+[data-no-data="true"] .mg-radar-sweep,
+[data-no-data="true"] .mg-flow-dash,
+[data-no-data="true"] .oc-alert-slide,
+[data-no-data="true"] .oc-chart-draw,
+[data-no-data="true"] .mg-enter,
+[data-no-data="true"] .mg-page-enter,
+[data-no-data="true"] .mg-danger-pulse {
+  animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .oc-blob-a,
+  .oc-blob-b,
+  .oc-blob-c,
   .mg-page-enter,
   .mg-radar-sweep,
   .mg-flow-dash,
+  .oc-alert-slide,
+  .oc-chart-draw,
   .mg-enter,
   .mg-enter-d1,
   .mg-enter-d2,
   .mg-enter-d3,
+  .mg-enter-d4,
   .mg-danger-pulse {
     animation: none !important;
   }
