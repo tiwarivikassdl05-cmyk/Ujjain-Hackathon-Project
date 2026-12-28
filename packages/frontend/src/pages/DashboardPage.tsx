@@ -285,29 +285,32 @@ export const DashboardPage: React.FC = () => {
     ? { label: '1 s LOOP', dot: 'bg-emerald-400', text: 'text-emerald-300' }
     : { label: 'DOWN', dot: 'bg-red-500', text: 'text-red-300' };
 
-  const rangeZoneText = !isServerConnected || hasReason('RANGE_SENSOR_NO_DATA')
-    ? 'NO DATA'
-    : hasReason('OBSTACLE_VERY_CLOSE')
-    ? '≤ 30 cm DANGER'
-    : hasReason('OBSTACLE_AHEAD')
-    ? '≤ 80 cm CAUTION'
-    : '> 80 cm CLEAR';
+  const activeRangeZone: 'DANGER' | 'CAUTION' | 'CLEAR' | 'NO DATA' =
+    !isServerConnected || hasReason('RANGE_SENSOR_NO_DATA')
+      ? 'NO DATA'
+      : hasReason('OBSTACLE_VERY_CLOSE')
+      ? 'DANGER'
+      : hasReason('OBSTACLE_AHEAD')
+      ? 'CAUTION'
+      : 'CLEAR';
 
-  const rangeZoneColor = !isServerConnected || hasReason('RANGE_SENSOR_NO_DATA')
-    ? 'text-gray-300'
-    : hasReason('OBSTACLE_VERY_CLOSE')
-    ? 'text-red-400'
-    : hasReason('OBSTACLE_AHEAD')
-    ? 'text-amber-400'
-    : 'text-emerald-400';
+  const rangeZoneText =
+    activeRangeZone === 'NO DATA'
+      ? 'NO DATA'
+      : activeRangeZone === 'DANGER'
+      ? 'DANGER (≤ 30 cm)'
+      : activeRangeZone === 'CAUTION'
+      ? 'CAUTION (≤ 80 cm)'
+      : 'CLEAR (> 80 cm)';
 
-  const rangeBarPct = !isServerConnected || hasReason('RANGE_SENSOR_NO_DATA')
-    ? null
-    : hasReason('OBSTACLE_VERY_CLOSE')
-    ? '12%'
-    : hasReason('OBSTACLE_AHEAD')
-    ? '42%'
-    : '82%';
+  const rangeZoneColor =
+    activeRangeZone === 'NO DATA'
+      ? 'text-gray-300'
+      : activeRangeZone === 'DANGER'
+      ? 'text-red-400'
+      : activeRangeZone === 'CAUTION'
+      ? 'text-amber-400'
+      : 'text-emerald-400';
 
   return (
     <div className="min-h-screen bg-[#0b0f14] text-[#eef2f6]">
@@ -538,28 +541,56 @@ export const DashboardPage: React.FC = () => {
 
               <div className="mg-subpanel rounded-lg p-3">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-xs text-[#8fa0b3]">Calibrated Distance Zone</span>
-                  <span className={`text-lg font-bold font-mono-tabular mg-value-transition ${rangeZoneColor}`}>
+                  <span className="text-xs text-[#8fa0b3]">Reported Range Zone</span>
+                  <span className={`text-sm font-bold font-mono-tabular mg-value-transition ${rangeZoneColor}`}>
                     {rangeZoneText}
                   </span>
                 </div>
-                <div className="relative h-3 rounded-md mt-2.5 flex overflow-hidden border border-[#334357]">
-                  <div className="w-[20%] bg-red-600/45" />
-                  <div className="w-[33.3%] bg-amber-500/45" />
-                  <div className="w-[46.7%] bg-emerald-600/35" />
-                  {rangeBarPct && (
-                    <div
-                      className="absolute top-0 bottom-0 w-1.5 bg-white shadow mg-value-transition"
-                      style={{ left: rangeBarPct }}
-                    />
-                  )}
+                <div
+                  className="grid grid-cols-3 gap-1.5 mt-2.5"
+                  role="group"
+                  aria-label="Discrete range threshold zones (no exact centimetre value returned by API)"
+                >
+                  <div
+                    data-testid="zone-danger"
+                    data-active={activeRangeZone === 'DANGER' ? 'true' : 'false'}
+                    className={`rounded-md border px-2 py-2 text-center font-mono-tabular mg-value-transition ${
+                      activeRangeZone === 'DANGER'
+                        ? 'bg-red-600/90 border-red-300 text-white font-extrabold shadow-md shadow-red-950/60'
+                        : 'bg-[#111821] border-[#24303e] text-[#6b7280]'
+                    }`}
+                  >
+                    <div className="text-[11px] font-bold">DANGER</div>
+                    <div className="text-[9px] opacity-85">≤ 30 cm</div>
+                  </div>
+                  <div
+                    data-testid="zone-caution"
+                    data-active={activeRangeZone === 'CAUTION' ? 'true' : 'false'}
+                    className={`rounded-md border px-2 py-2 text-center font-mono-tabular mg-value-transition ${
+                      activeRangeZone === 'CAUTION'
+                        ? 'bg-amber-600/90 border-amber-300 text-white font-extrabold shadow-md shadow-amber-950/50'
+                        : 'bg-[#111821] border-[#24303e] text-[#6b7280]'
+                    }`}
+                  >
+                    <div className="text-[11px] font-bold">CAUTION</div>
+                    <div className="text-[9px] opacity-85">31–80 cm</div>
+                  </div>
+                  <div
+                    data-testid="zone-clear"
+                    data-active={activeRangeZone === 'CLEAR' ? 'true' : 'false'}
+                    className={`rounded-md border px-2 py-2 text-center font-mono-tabular mg-value-transition ${
+                      activeRangeZone === 'CLEAR'
+                        ? 'bg-emerald-600/90 border-emerald-300 text-white font-extrabold shadow-md shadow-emerald-950/50'
+                        : 'bg-[#111821] border-[#24303e] text-[#6b7280]'
+                    }`}
+                  >
+                    <div className="text-[11px] font-bold">CLEAR</div>
+                    <div className="text-[9px] opacity-85">&gt; 80 cm</div>
+                  </div>
                 </div>
-                <div className="flex justify-between text-[10px] font-mono-tabular text-[#8fa0b3] mt-1.5">
-                  <span>0 cm</span>
-                  <span>30 DANGER</span>
-                  <span>80 CAUTION</span>
-                  <span>150+ cm</span>
-                </div>
+                <p className="text-[10px] text-[#8fa0b3] mt-2">
+                  Zone only — <span className="font-mono-tabular">/safety/state</span> does not expose raw centimetre distance.
+                </p>
               </div>
 
               <div className="grid grid-cols-3 gap-2">

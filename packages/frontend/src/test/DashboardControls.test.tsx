@@ -80,6 +80,25 @@ describe('DashboardPage flow diagram and command errors', () => {
     expect(rangeLine).toHaveAttribute('data-active', 'false');
     expect(rangeLine).toHaveAttribute('stroke', '#6b7280');
     expect(rangeLine.getAttribute('class') || '').not.toContain('mg-flow-dash');
+    expect(screen.getByTestId('zone-danger')).toHaveAttribute('data-active', 'false');
+    expect(screen.getByTestId('zone-caution')).toHaveAttribute('data-active', 'false');
+    expect(screen.getByTestId('zone-clear')).toHaveAttribute('data-active', 'false');
+  });
+
+  it('highlights only the reported discrete range zone with no marker pin', async () => {
+    mockDashboardApis({
+      safety: { risk_state: 'CAUTION', reasons: ['OBSTACLE_AHEAD'] },
+    });
+    render(
+      <BrowserRouter>
+        <DashboardPage />
+      </BrowserRouter>
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('zone-caution')).toHaveAttribute('data-active', 'true');
+    });
+    expect(screen.getByTestId('zone-danger')).toHaveAttribute('data-active', 'false');
+    expect(screen.getByTestId('zone-clear')).toHaveAttribute('data-active', 'false');
   });
 
   it('shows error (never success) when Emergency Stop and Resume return 503', async () => {
