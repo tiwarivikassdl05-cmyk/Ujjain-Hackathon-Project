@@ -34,10 +34,6 @@ export const Navbar: React.FC = () => {
           >
             Overview
           </Link>
-          <div className="hidden md:flex items-center space-x-1.5 px-2 py-0.5 rounded-full bg-emerald-950/60 border border-emerald-800 text-[11px] text-emerald-400 font-mono">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>AI Edge Active</span>
-          </div>
         </div>
 
         {isAuthenticated && (

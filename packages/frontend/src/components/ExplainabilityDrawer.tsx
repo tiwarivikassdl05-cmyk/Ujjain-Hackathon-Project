@@ -56,7 +56,7 @@ export const ExplainabilityDrawer: React.FC<ExplainabilityDrawerProps> = ({
   if (!isOpen || !alert) return null;
 
   const ev = alert.evidence;
-  const confidence = ev?.confidence ? (ev.confidence * 100).toFixed(1) : '88.5';
+  const confidence = typeof ev?.confidence === 'number' ? (ev.confidence * 100).toFixed(1) : null;
   const factors = ev?.primary_risk_factors || [];
   const deviating = ev?.anomaly_diagnosis?.deviating_features || [];
   const reasons = ev?.reasons || [];
@@ -113,22 +113,24 @@ export const ExplainabilityDrawer: React.FC<ExplainabilityDrawerProps> = ({
             )}
           </div>
 
-          {/* Assessment Confidence Score */}
-          <div className="bg-gradient-to-r from-blue-950/40 via-gray-950 to-gray-950 p-4 rounded-xl border border-blue-900/40 flex items-center justify-between">
-            <div>
-              <div className="text-xs font-bold text-blue-300 uppercase tracking-wider flex items-center space-x-1.5">
-                <Percent className="w-4 h-4 text-blue-400" />
-                <span>Empirical AI Confidence</span>
+          {/* Assessment Confidence Score (only when reported by backend) */}
+          {confidence !== null && (
+            <div className="bg-gradient-to-r from-blue-950/40 via-gray-950 to-gray-950 p-4 rounded-xl border border-blue-900/40 flex items-center justify-between">
+              <div>
+                <div className="text-xs font-bold text-blue-300 uppercase tracking-wider flex items-center space-x-1.5">
+                  <Percent className="w-4 h-4 text-blue-400" />
+                  <span>Empirical AI Confidence</span>
+                </div>
+                <p className="text-xs text-gray-400 mt-1">
+                  Derived mathematically from sample window variance and statistical distance from threshold boundary.
+                </p>
               </div>
-              <p className="text-xs text-gray-400 mt-1">
-                Derived mathematically from sample window variance and statistical distance from threshold boundary.
-              </p>
+              <div className="text-right pl-4">
+                <span className="text-3xl font-black font-mono text-blue-400">{confidence}%</span>
+                <div className="text-[10px] font-mono text-gray-500">STATISTICAL CERTAINTY</div>
+              </div>
             </div>
-            <div className="text-right pl-4">
-              <span className="text-3xl font-black font-mono text-blue-400">{confidence}%</span>
-              <div className="text-[10px] font-mono text-gray-500">STATISTICAL CERTAINTY</div>
-            </div>
-          </div>
+          )}
 
           {/* Contributing Reasons */}
           {reasons.length > 0 && (

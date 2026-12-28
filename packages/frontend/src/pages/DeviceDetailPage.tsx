@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -95,6 +95,12 @@ export const DeviceDetailPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
+  const [nowMonoMs, setNowMonoMs] = useState<number>(() => performance.now());
+  const lastFrameKeyRef = useRef<string | null>(null);
+  const lastFrameReceivedMonoRef = useRef<number | null>(null);
+
+  // Matches backend STALE_S = 3.0 in packages/backend/app/services/safety.py
+  const CV_STALE_S = 3.0;
 
   const fetchData = useCallback(async () => {
     if (!deviceId) {
@@ -108,11 +114,20 @@ export const DeviceDetailPage: React.FC = () => {
 
       try {
         const cvRes = await api.get(`/devices/${deviceId}/cv/latest`);
-        setLatestCv(cvRes.data);
+        const frame: CVTelemetry = cvRes.data;
+        const frameKey = `${frame.sequence_no}:${frame.timestamp_ms}`;
+        if (frameKey !== lastFrameKeyRef.current) {
+          lastFrameKeyRef.current = frameKey;
+          lastFrameReceivedMonoRef.current = performance.now();
+          setNowMonoMs(lastFrameReceivedMonoRef.current);
+        }
+        setLatestCv(frame);
         setCvMissing(false);
       } catch {
         setLatestCv(null);
         setCvMissing(true);
+        lastFrameKeyRef.current = null;
+        lastFrameReceivedMonoRef.current = null;
       }
 
       try {
@@ -132,6 +147,8 @@ export const DeviceDetailPage: React.FC = () => {
       setError('Device not found or backend unavailable.');
       setDevice(null);
       setLatestCv(null);
+      lastFrameKeyRef.current = null;
+      lastFrameReceivedMonoRef.current = null;
     } finally {
       setLoading(false);
     }
@@ -143,6 +160,14 @@ export const DeviceDetailPage: React.FC = () => {
     const interval = setInterval(fetchData, 2000);
     return () => clearInterval(interval);
   }, [fetchData]);
+
+  // Independent staleness timer: updates even if network polling stops or hangs
+  useEffect(() => {
+    const tick = window.setInterval(() => {
+      setNowMonoMs(performance.now());
+    }, 500);
+    return () => window.clearInterval(tick);
+  }, []);
 
   if (loading) {
     return (
@@ -214,10 +239,24 @@ export const DeviceDetailPage: React.FC = () => {
     );
   }
 
-  // Matches backend STALE_S = 3.0 in packages/backend/app/services/safety.py
-  const CV_STALE_S = 3.0;
-  const ageSec = latestCv ? Math.max(0, (Date.now() - latestCv.timestamp_ms) / 1000) : null;
-  const isStale = !latestCv || cvMissing || ageSec === null || ageSec > CV_STALE_S;
+  // Clock-skew-safe staleness:
+  // 1) Monotonic elapsed time since this unique frame first arrived (immune to TZ/wall-clock jumps and stalled polling)
+  // 2) Wall-clock UTC epoch age catches frames already old before the page opened
+  // If remote timestamp is significantly in the future (< -CV_STALE_S), flag clock skew and rely on monotonic elapsed time.
+  const rawClockAgeSec = latestCv ? (Date.now() - latestCv.timestamp_ms) / 1000 : null;
+  const clockSkewed = rawClockAgeSec !== null && rawClockAgeSec < -CV_STALE_S;
+  const monoAgeSec =
+    latestCv && lastFrameReceivedMonoRef.current !== null
+      ? Math.max(0, (nowMonoMs - lastFrameReceivedMonoRef.current) / 1000)
+      : null;
+  const effectiveAgeSec =
+    monoAgeSec === null
+      ? null
+      : !clockSkewed && rawClockAgeSec !== null
+      ? Math.max(monoAgeSec, rawClockAgeSec)
+      : monoAgeSec;
+  const isStale = !latestCv || cvMissing || effectiveAgeSec === null || effectiveAgeSec > CV_STALE_S;
+  const ageSec = effectiveAgeSec;
   const pipelineStatus = !device.online
     ? 'OFFLINE'
     : isStale
@@ -384,7 +423,11 @@ export const DeviceDetailPage: React.FC = () => {
           <MetricCard
             title="Telemetry Sequence"
             value={latestCv ? `#${latestCv.sequence_no}` : '--'}
-            unit={ageSec !== null ? `${ageSec.toFixed(1)} s ago` : 'No CV messages yet'}
+            unit={
+              ageSec !== null
+                ? `${ageSec.toFixed(1)} s ago${clockSkewed ? ' (clock skew)' : ''}`
+                : 'No CV messages yet'
+            }
             icon={<Activity className="w-4 h-4 text-[#22D3EE]" aria-hidden="true" />}
           />
         </div>

@@ -172,75 +172,78 @@ export const LandingPage: React.FC = () => {
 
           <div className="overflow-x-auto">
             <svg
-              viewBox="0 0 1080 260"
+              viewBox="0 0 1080 280"
               className="w-full min-w-[780px] h-auto"
               role="img"
-              aria-label="Animated system architecture: Camera and HC-SR04 sensor send telemetry through Mosquitto MQTT to the FastAPI backend 1 second loop, which commands the ESP8266 LEDs and buzzer and updates the React dashboard."
+              aria-label="Animated system architecture: Camera and HC-SR04 sensor publish to Mosquitto MQTT; FastAPI backend consumes from Mosquitto and publishes cmd/risk and cmd/stop back to Mosquitto; Mosquitto delivers commands to the ESP8266 LEDs and buzzer; React dashboard polls the backend over REST."
             >
-              {/* Subtle grid track lines */}
-              <rect x="0" y="0" width="1080" height="260" rx="12" fill="#0d131a" stroke="#24303e" />
+              <rect x="0" y="0" width="1080" height="280" rx="12" fill="#0d131a" stroke="#24303e" />
 
               {/* Node 1a: Camera */}
-              <rect x="28" y="34" width="190" height="80" rx="10" fill="#111821" stroke="#22D3EE" strokeWidth="1.75" />
-              <text x="123" y="64" textAnchor="middle" fill="#22D3EE" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">CAMERA NODE</text>
-              <text x="123" y="84" textAnchor="middle" fill="#eef2f6" fontSize="12" fontWeight="600" fontFamily="IBM Plex Sans, sans-serif">Webcam · YOLOv8n</text>
-              <text x="123" y="101" textAnchor="middle" fill="#8fa0b3" fontSize="9.5" fontFamily="JetBrains Mono, monospace">cv-telemetry · 0.5 s</text>
+              <rect x="24" y="32" width="186" height="82" rx="10" fill="#111821" stroke="#22D3EE" strokeWidth="1.75" />
+              <text x="117" y="61" textAnchor="middle" fill="#22D3EE" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">CAMERA NODE</text>
+              <text x="117" y="81" textAnchor="middle" fill="#eef2f6" fontSize="12" fontWeight="600" fontFamily="IBM Plex Sans, sans-serif">Webcam · YOLOv8n</text>
+              <text x="117" y="99" textAnchor="middle" fill="#8fa0b3" fontSize="9.5" fontFamily="JetBrains Mono, monospace">cv-telemetry · 0.5 s</text>
 
               {/* Node 1b: Range sensor */}
-              <rect x="28" y="146" width="190" height="80" rx="10" fill="#111821" stroke="#D97736" strokeWidth="1.75" />
-              <text x="123" y="176" textAnchor="middle" fill="#f3a86b" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">RANGE SENSOR</text>
-              <text x="123" y="196" textAnchor="middle" fill="#eef2f6" fontSize="12" fontWeight="600" fontFamily="IBM Plex Sans, sans-serif">HC-SR04 Ultrasonic</text>
-              <text x="123" y="213" textAnchor="middle" fill="#8fa0b3" fontSize="9.5" fontFamily="JetBrains Mono, monospace">range · distance_cm</text>
+              <rect x="24" y="160" width="186" height="82" rx="10" fill="#111821" stroke="#D97736" strokeWidth="1.75" />
+              <text x="117" y="189" textAnchor="middle" fill="#f3a86b" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">RANGE SENSOR</text>
+              <text x="117" y="209" textAnchor="middle" fill="#eef2f6" fontSize="12" fontWeight="600" fontFamily="IBM Plex Sans, sans-serif">HC-SR04 Ultrasonic</text>
+              <text x="117" y="227" textAnchor="middle" fill="#8fa0b3" fontSize="9.5" fontFamily="JetBrains Mono, monospace">range · 600 ms</text>
 
-              {/* Animated lines: Sensors -> MQTT Broker */}
-              <path d="M 218 74 L 296 112" stroke="#22D3EE" strokeWidth="2.2" fill="none" className="mg-flow-dash" />
-              <polygon points="292,105 302,115 288,115" fill="#22D3EE" />
-              <path d="M 218 186 L 296 148" stroke="#D97736" strokeWidth="2.2" fill="none" className="mg-flow-dash" />
-              <polygon points="288,145 302,145 292,155" fill="#D97736" />
+              {/* Sensors -> Mosquitto */}
+              <path d="M 210 73 L 288 118" stroke="#22D3EE" strokeWidth="2.2" fill="none" className="mg-flow-dash" />
+              <polygon points="284,111 294,121 280,121" fill="#22D3EE" />
+              <path d="M 210 201 L 288 156" stroke="#D97736" strokeWidth="2.2" fill="none" className="mg-flow-dash" />
+              <polygon points="280,153 294,153 284,163" fill="#D97736" />
 
-              {/* Node 2: MQTT Broker */}
-              <rect x="304" y="80" width="176" height="100" rx="10" fill="#111821" stroke="#2F6BFF" strokeWidth="2" />
-              <text x="392" y="114" textAnchor="middle" fill="#2F6BFF" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">MQTT BROKER</text>
-              <text x="392" y="135" textAnchor="middle" fill="#eef2f6" fontSize="13" fontWeight="700" fontFamily="IBM Plex Sans, sans-serif">Mosquitto</text>
-              <text x="392" y="155" textAnchor="middle" fill="#8fa0b3" fontSize="9.5" fontFamily="JetBrains Mono, monospace">auth + ACL · port 1883</text>
+              {/* Node 2: MQTT Broker (Mosquitto) — central broker */}
+              <rect x="296" y="84" width="182" height="106" rx="10" fill="#111821" stroke="#2F6BFF" strokeWidth="2" />
+              <text x="387" y="118" textAnchor="middle" fill="#2F6BFF" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">MQTT BROKER</text>
+              <text x="387" y="140" textAnchor="middle" fill="#eef2f6" fontSize="13.5" fontWeight="700" fontFamily="IBM Plex Sans, sans-serif">Mosquitto</text>
+              <text x="387" y="160" textAnchor="middle" fill="#8fa0b3" fontSize="9.5" fontFamily="JetBrains Mono, monospace">auth + ACL · port 1883</text>
+              <text x="387" y="176" textAnchor="middle" fill="#8fa0b3" fontSize="9" fontFamily="JetBrains Mono, monospace">mineguard/device001/#</text>
 
-              {/* Animated line: MQTT -> Backend */}
-              <line x1="480" y1="118" x2="556" y2="118" stroke="#22D3EE" strokeWidth="2.2" className="mg-flow-dash" />
-              <polygon points="556,113 566,118 556,123" fill="#22D3EE" />
+              {/* Mosquitto -> FastAPI (telemetry) */}
+              <line x1="478" y1="118" x2="564" y2="118" stroke="#22D3EE" strokeWidth="2.2" className="mg-flow-dash" />
+              <polygon points="564,113 574,118 564,123" fill="#22D3EE" />
+              <text x="526" y="108" textAnchor="middle" fill="#22D3EE" fontSize="8.8" fontFamily="JetBrains Mono, monospace">sub cv + range</text>
 
-              {/* Return command line: Backend -> MQTT */}
-              <line x1="566" y1="146" x2="490" y2="146" stroke="#f59e0b" strokeWidth="2" className="mg-flow-dash" />
-              <polygon points="490,141 480,146 490,151" fill="#f59e0b" />
-              <text x="523" y="164" textAnchor="middle" fill="#fbbf24" fontSize="9" fontFamily="JetBrains Mono, monospace">cmd/risk · stop</text>
+              {/* FastAPI -> Mosquitto (cmd/risk + cmd/stop) */}
+              <line x1="574" y1="154" x2="488" y2="154" stroke="#f59e0b" strokeWidth="2.2" className="mg-flow-dash" />
+              <polygon points="488,149 478,154 488,159" fill="#f59e0b" />
+              <text x="526" y="172" textAnchor="middle" fill="#fbbf24" fontSize="8.8" fontFamily="JetBrains Mono, monospace">cmd/risk · stop</text>
 
               {/* Node 3: FastAPI Backend */}
-              <rect x="568" y="64" width="208" height="132" rx="12" fill="#161f2b" stroke="#2F6BFF" strokeWidth="2.2" />
-              <text x="672" y="96" textAnchor="middle" fill="#22D3EE" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">FASTAPI BACKEND</text>
-              <text x="672" y="118" textAnchor="middle" fill="#ffffff" fontSize="13" fontWeight="700" fontFamily="IBM Plex Sans, sans-serif">1 s Safety Loop</text>
-              <text x="672" y="139" textAnchor="middle" fill="#cbd5e1" fontSize="10" fontFamily="JetBrains Mono, monospace">Max-severity rule</text>
-              <text x="672" y="156" textAnchor="middle" fill="#8fa0b3" fontSize="9.5" fontFamily="JetBrains Mono, monospace">SQLite · ALT_CV_* alerts</text>
-              <text x="672" y="173" textAnchor="middle" fill="#8fa0b3" fontSize="9.5" fontFamily="JetBrains Mono, monospace">Single worker owner</text>
+              <rect x="576" y="64" width="212" height="140" rx="12" fill="#161f2b" stroke="#2F6BFF" strokeWidth="2.2" />
+              <text x="682" y="96" textAnchor="middle" fill="#22D3EE" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">FASTAPI BACKEND</text>
+              <text x="682" y="118" textAnchor="middle" fill="#ffffff" fontSize="13.5" fontWeight="700" fontFamily="IBM Plex Sans, sans-serif">1 s Safety Loop</text>
+              <text x="682" y="139" textAnchor="middle" fill="#cbd5e1" fontSize="10" fontFamily="JetBrains Mono, monospace">Max-severity rule</text>
+              <text x="682" y="156" textAnchor="middle" fill="#8fa0b3" fontSize="9.5" fontFamily="JetBrains Mono, monospace">Embedded MQTT consumer</text>
+              <text x="682" y="173" textAnchor="middle" fill="#8fa0b3" fontSize="9.5" fontFamily="JetBrains Mono, monospace">SQLite · ALT_CV_* alerts</text>
+              <text x="682" y="190" textAnchor="middle" fill="#8fa0b3" fontSize="9" fontFamily="JetBrains Mono, monospace">Single worker owner</text>
 
-              {/* Animated lines: Backend -> Dashboard & MQTT -> ESP8266 */}
-              <path d="M 776 112 L 852 74" stroke="#2F6BFF" strokeWidth="2.2" fill="none" className="mg-flow-dash" />
-              <polygon points="846,71 860,70 852,81" fill="#2F6BFF" />
-              <text x="818" y="81" textAnchor="middle" fill="#93c5fd" fontSize="9" fontFamily="JetBrains Mono, monospace">REST 1 s</text>
+              {/* FastAPI -> React Dashboard (REST 1 s) */}
+              <path d="M 788 106 L 858 76" stroke="#2F6BFF" strokeWidth="2.2" fill="none" className="mg-flow-dash" />
+              <polygon points="852,73 866,72 858,83" fill="#2F6BFF" />
+              <text x="826" y="76" textAnchor="middle" fill="#93c5fd" fontSize="9" fontFamily="JetBrains Mono, monospace">REST 1 s</text>
 
-              <path d="M 776 154 L 852 186" stroke="#f59e0b" strokeWidth="2.2" fill="none" className="mg-flow-dash" />
-              <polygon points="852,180 860,190 846,190" fill="#f59e0b" />
-              <text x="816" y="185" textAnchor="middle" fill="#fbbf24" fontSize="9" fontFamily="JetBrains Mono, monospace">via MQTT</text>
+              {/* Mosquitto -> ESP8266 (CORRECT path: broker delivers cmd/risk & cmd/stop, NOT backend directly!) */}
+              <path d="M 387 190 L 387 254 L 960 254 L 960 236" stroke="#f59e0b" strokeWidth="2.2" fill="none" className="mg-flow-dash" />
+              <polygon points="955,236 960,226 965,236" fill="#f59e0b" />
+              <text x="674" y="248" textAnchor="middle" fill="#fbbf24" fontSize="9.2" fontFamily="JetBrains Mono, monospace">Mosquitto delivers cmd/risk (1 s) &amp; cmd/stop (retained) → ESP8266</text>
 
               {/* Node 4a: React Dashboard */}
-              <rect x="862" y="34" width="190" height="80" rx="10" fill="#111821" stroke="#2F6BFF" strokeWidth="1.75" />
-              <text x="957" y="64" textAnchor="middle" fill="#93c5fd" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">CONTROL DASHBOARD</text>
-              <text x="957" y="84" textAnchor="middle" fill="#eef2f6" fontSize="12" fontWeight="600" fontFamily="IBM Plex Sans, sans-serif">React · Vite UI</text>
-              <text x="957" y="101" textAnchor="middle" fill="#8fa0b3" fontSize="9.5" fontFamily="JetBrains Mono, monospace">Status · E-Stop · Resume</text>
+              <rect x="866" y="32" width="190" height="82" rx="10" fill="#111821" stroke="#2F6BFF" strokeWidth="1.75" />
+              <text x="961" y="61" textAnchor="middle" fill="#93c5fd" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">CONTROL DASHBOARD</text>
+              <text x="961" y="81" textAnchor="middle" fill="#eef2f6" fontSize="12" fontWeight="600" fontFamily="IBM Plex Sans, sans-serif">React · Vite UI</text>
+              <text x="961" y="99" textAnchor="middle" fill="#8fa0b3" fontSize="9.5" fontFamily="JetBrains Mono, monospace">Status · E-Stop · Resume</text>
 
               {/* Node 4b: ESP8266 Vehicle Unit */}
-              <rect x="862" y="146" width="190" height="80" rx="10" fill="#111821" stroke="#D97736" strokeWidth="1.75" />
-              <text x="957" y="176" textAnchor="middle" fill="#f3a86b" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">VEHICLE UNIT</text>
-              <text x="957" y="196" textAnchor="middle" fill="#eef2f6" fontSize="12" fontWeight="600" fontFamily="IBM Plex Sans, sans-serif">ESP8266 NodeMCU</text>
-              <text x="957" y="213" textAnchor="middle" fill="#8fa0b3" fontSize="9.5" fontFamily="JetBrains Mono, monospace">LEDs · Buzzer (local DANGER)</text>
+              <rect x="866" y="144" width="190" height="82" rx="10" fill="#111821" stroke="#D97736" strokeWidth="1.75" />
+              <text x="961" y="173" textAnchor="middle" fill="#f3a86b" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">VEHICLE UNIT</text>
+              <text x="961" y="193" textAnchor="middle" fill="#eef2f6" fontSize="12" fontWeight="600" fontFamily="IBM Plex Sans, sans-serif">ESP8266 NodeMCU</text>
+              <text x="961" y="211" textAnchor="middle" fill="#8fa0b3" fontSize="9.5" fontFamily="JetBrains Mono, monospace">LEDs · Buzzer (local DANGER)</text>
             </svg>
           </div>
 

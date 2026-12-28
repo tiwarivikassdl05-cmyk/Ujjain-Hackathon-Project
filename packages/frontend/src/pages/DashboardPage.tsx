@@ -77,7 +77,8 @@ export const DashboardPage: React.FC = () => {
       setDevices(devList);
 
       if (devList.length > 0 && (!selectedDeviceId || !devList.some((d) => d.device_id === selectedDeviceId))) {
-        setSelectedDeviceId(devList[0].device_id);
+        const preferred = devList.find((d) => d.device_id === 'device001') || devList[0];
+        setSelectedDeviceId(preferred.device_id);
       }
 
       const alertRes = await api.get('/alerts');

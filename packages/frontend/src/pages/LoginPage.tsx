@@ -24,7 +24,7 @@ export const LoginPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await api.post('/auth/login', { username, password });
-      setToken(res.data.access_token, { username, role: 'operator' });
+      setToken(res.data.access_token, res.data.user || { username, role: 'operator' });
       navigate('/');
     } catch (err: any) {
       console.error(err);

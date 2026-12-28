@@ -47,6 +47,7 @@ export const AlertsPage: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
+      setError('Failed to acknowledge alert.');
     }
   };
 
@@ -59,6 +60,7 @@ export const AlertsPage: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
+      setError('Failed to resolve alert.');
     }
   };
 
@@ -131,7 +133,7 @@ export const AlertsPage: React.FC = () => {
         <div className="divide-y divide-slate-800">
           {filteredAlerts.map((alert) => {
             const ev = alert.evidence;
-            const confidence = ev?.confidence ? (ev.confidence * 100).toFixed(1) : '88.5';
+            const confidence = typeof ev?.confidence === 'number' ? (ev.confidence * 100).toFixed(1) : null;
             const reasons = ev?.reasons || [];
             const advisory = ev?.advisory;
 
@@ -154,9 +156,11 @@ export const AlertsPage: React.FC = () => {
                       {alert.severity}
                     </span>
 
-                    <span className="text-cyan-400 font-mono text-xs px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-800">
-                      AI Conf: {confidence}%
-                    </span>
+                    {confidence !== null && (
+                      <span className="text-cyan-400 font-mono text-xs px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-800">
+                        Conf: {confidence}%
+                      </span>
+                    )}
 
                     <span className="text-slate-300 font-mono text-xs px-2 py-0.5 rounded bg-slate-800 border border-slate-700">
                       {alert.device_id}
@@ -237,8 +241,12 @@ export const AlertsPage: React.FC = () => {
           {filteredAlerts.length === 0 && (
             <div className="p-12 text-center text-slate-500 space-y-2">
               <CheckCircle className="w-10 h-10 mx-auto text-emerald-500/40" />
-              <p className="text-sm font-medium text-slate-400">No {filterStatus.toLowerCase()} alerts found.</p>
-              <p className="text-xs text-slate-600">All mine assets are currently within normal operating safety parameters.</p>
+              <p className="text-sm font-medium text-slate-400">
+                {error ? 'Unable to load alerts.' : `No ${filterStatus.toLowerCase()} alerts found.`}
+              </p>
+              <p className="text-xs text-slate-600">
+                {error ? 'Check backend connection and retry.' : 'No matching records returned by /api/v1/alerts.'}
+              </p>
             </div>
           )}
         </div>
