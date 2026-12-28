@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CheckCircle, XCircle, Cpu, Filter, ArrowLeft, AlertTriangle } from 'lucide-react';
 import { api } from '../api/client';
-import { CheckCircle, XCircle, AlertTriangle, ShieldAlert, Cpu, ExternalLink, Filter } from 'lucide-react';
+import { OceanBackdrop } from '../components/OceanBackdrop';
+import { OceanDock } from '../components/OceanDock';
+import { MineGuardMark } from '../components/MineGuardMark';
 import { ExplainabilityDrawer, AlertEvidence } from '../components/ExplainabilityDrawer';
 
 interface AlertItem {
@@ -14,10 +18,12 @@ interface AlertItem {
   evidence?: AlertEvidence;
 }
 
+type FilterStatus = 'ACTIVE' | 'RESOLVED' | 'ALL';
+
 export const AlertsPage: React.FC = () => {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [filterStatus, setFilterStatus] = useState<'ALL' | 'ACTIVE' | 'RESOLVED'>('ACTIVE');
+  const [filterStatus, setFilterStatus] = useState<FilterStatus>('ACTIVE');
   const [selectedAlert, setSelectedAlert] = useState<AlertItem | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
 
@@ -70,186 +76,225 @@ export const AlertsPage: React.FC = () => {
     return true;
   });
 
+  const activeCount = alerts.filter((a) => a.status === 'ACTIVE').length;
+  const resolvedCount = alerts.filter((a) => a.status === 'RESOLVED').length;
+  const filterIdx = filterStatus === 'ACTIVE' ? 0 : filterStatus === 'RESOLVED' ? 1 : 2;
+
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2">
-            <h1 className="text-2xl font-black tracking-wide text-white">Mine Safety Alerts Feed</h1>
-            <span className="text-xs bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-mono">
-              Explainable AI
+    <div className="relative min-h-screen text-[#14202A] font-urbanist">
+      <OceanBackdrop />
+      <OceanDock active="dashboard" deviceId="device001" />
+
+      <div className="relative z-10 lg:pl-[98px] px-4 sm:px-6 pt-3 pb-8 max-w-[1440px] mx-auto space-y-4">
+        {/* Top Pill Bar */}
+        <header className="oc-pill-bar rounded-[24px] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Link to="/" className="w-9 h-9 rounded-xl bg-[#14202A] flex items-center justify-center shrink-0">
+              <MineGuardMark className="w-6 h-6" />
+            </Link>
+            <span className="text-lg font-extrabold tracking-tight text-[#14202A]">MineGuard AI</span>
+            <span className="text-[10px] font-mono-tabular font-bold px-2 py-0.5 rounded-full bg-[#173F5F] text-white">
+              SIH26007
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Real-time feed of multi-tier vision and sensor safety alerts with empirical evidence
-          </p>
+
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#173F5F] px-4 py-2 rounded-full bg-white/80 hover:bg-white border border-white transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Back to Dashboard</span>
+          </Link>
+        </header>
+
+        {/* Page Title & Sliding Filter Tabs */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pt-1">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#14202A]">
+                Mine Safety Alerts Feed
+              </h1>
+              <span className="text-[10px] font-mono-tabular font-bold px-2.5 py-0.5 rounded-full bg-[#CFE3F5] text-[#173F5F]">
+                /api/v1/alerts
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-[#4A6072] mt-0.5">
+              Real-time feed of safety alerts with operator acknowledgement and resolution actions
+            </p>
+          </div>
+
+          {/* Sliding Filter Pill */}
+          <div className="oc-pill-bar rounded-full p-1 inline-flex items-center gap-1 self-start md:self-auto">
+            <Filter className="w-3.5 h-3.5 text-[#4A6072] ml-2 mr-1 shrink-0" aria-hidden="true" />
+            <div className="relative grid grid-cols-3 min-w-[270px]">
+              <span
+                aria-hidden="true"
+                className="absolute top-0 bottom-0 left-0 w-1/3 rounded-full bg-[#14202A] shadow-sm transition-transform duration-200 ease-out"
+                style={{ transform: `translateX(${filterIdx * 100}%)` }}
+              />
+              {(
+                [
+                  { id: 'ACTIVE', label: `Active (${activeCount})` },
+                  { id: 'RESOLVED', label: `Resolved (${resolvedCount})` },
+                  { id: 'ALL', label: `All (${alerts.length})` },
+                ] as { id: FilterStatus; label: string }[]
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilterStatus(tab.id)}
+                  className={`relative z-10 px-3 py-1.5 rounded-full text-xs font-bold transition-colors whitespace-nowrap ${
+                    filterStatus === tab.id ? 'text-white' : 'text-[#4A6072] hover:text-[#14202A]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
-        {/* Filter controls */}
-        <div className="flex items-center space-x-2 bg-slate-900 border border-slate-800 p-1 rounded-lg">
-          <Filter className="w-4 h-4 text-slate-400 ml-2" />
-          <button
-            onClick={() => setFilterStatus('ACTIVE')}
-            className={`px-3 py-1 rounded text-xs font-mono font-medium transition-colors ${
-              filterStatus === 'ACTIVE'
-                ? 'bg-amber-500 text-slate-950 font-bold'
-                : 'text-slate-400 hover:text-white'
-            }`}
+        {/* Error Banner */}
+        {error && (
+          <div
+            role="alert"
+            className="bg-[#DC2626] text-white border border-white/35 px-4 py-2.5 rounded-full text-xs font-bold shadow-sm inline-flex items-center gap-2"
           >
-            Active ({alerts.filter((a) => a.status === 'ACTIVE').length})
-          </button>
-          <button
-            onClick={() => setFilterStatus('RESOLVED')}
-            className={`px-3 py-1 rounded text-xs font-mono font-medium transition-colors ${
-              filterStatus === 'RESOLVED'
-                ? 'bg-amber-500 text-slate-950 font-bold'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Resolved ({alerts.filter((a) => a.status === 'RESOLVED').length})
-          </button>
-          <button
-            onClick={() => setFilterStatus('ALL')}
-            className={`px-3 py-1 rounded text-xs font-mono font-medium transition-colors ${
-              filterStatus === 'ALL'
-                ? 'bg-amber-500 text-slate-950 font-bold'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            All ({alerts.length})
-          </button>
-        </div>
-      </div>
+            <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
+          </div>
+        )}
 
-      {error && (
-        <div className="text-red-400 font-bold bg-red-950/60 border border-red-800 px-4 py-2 rounded-lg text-sm">
-          {error}
-        </div>
-      )}
+        {/* Alerts List Panel */}
+        <section className="oc-panel overflow-hidden mg-enter">
+          <div className="divide-y divide-[#14202A]/10">
+            {filteredAlerts.map((alert) => {
+              const ev = alert.evidence;
+              const confidence = typeof ev?.confidence === 'number' ? (ev.confidence * 100).toFixed(1) : null;
+              const reasons = ev?.reasons || [];
+              const advisory = ev?.advisory;
+              const isCrit =
+                alert.severity === 'CRITICAL' || alert.severity === 'DANGER' || alert.severity === 'HIGH';
 
-      {/* Alerts list */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
-        <div className="divide-y divide-slate-800">
-          {filteredAlerts.map((alert) => {
-            const ev = alert.evidence;
-            const confidence = typeof ev?.confidence === 'number' ? (ev.confidence * 100).toFixed(1) : null;
-            const reasons = ev?.reasons || [];
-            const advisory = ev?.advisory;
-
-            return (
-              <div
-                key={alert.alert_id}
-                className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-850/50 transition-colors"
-              >
-                <div className="space-y-2 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider ${
-                        alert.severity === 'CRITICAL'
-                          ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                          : alert.severity === 'DANGER' || alert.severity === 'HIGH'
-                          ? 'bg-red-950 text-red-300 border border-red-800'
-                          : 'bg-amber-950 text-amber-300 border border-amber-800'
-                      }`}
-                    >
-                      {alert.severity}
-                    </span>
-
-                    {confidence !== null && (
-                      <span className="text-cyan-400 font-mono text-xs px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-800">
-                        Conf: {confidence}%
+              return (
+                <div
+                  key={alert.alert_id}
+                  className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-white/40 transition-colors oc-alert-slide"
+                >
+                  <div className="space-y-2 flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono-tabular font-bold uppercase tracking-wider ${
+                          isCrit ? 'bg-[#DC2626] text-white' : 'bg-[#F59E0B] text-[#14202A]'
+                        }`}
+                      >
+                        {alert.severity}
                       </span>
+
+                      {confidence !== null && (
+                        <span className="text-[#173F5F] font-mono-tabular text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#9FDCE0]">
+                          Conf: {confidence}%
+                        </span>
+                      )}
+
+                      <span className="text-[#173F5F] font-mono-tabular text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#CFE3F5]">
+                        {alert.device_id}
+                      </span>
+
+                      <span className="text-[#4A6072] text-xs font-mono-tabular">
+                        {new Date(alert.created_at_ms).toLocaleString()}
+                      </span>
+
+                      {alert.status === 'RESOLVED' && (
+                        <span className="text-white text-[11px] font-mono-tabular font-bold bg-[#15803D] px-2.5 py-0.5 rounded-full">
+                          RESOLVED
+                        </span>
+                      )}
+                      {alert.status === 'ACKNOWLEDGED' && (
+                        <span className="text-white text-[11px] font-mono-tabular font-bold bg-[#2A6F9A] px-2.5 py-0.5 rounded-full">
+                          ACKNOWLEDGED
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="text-[#14202A] font-extrabold text-base md:text-lg">{alert.type}</h3>
+                    <p className="text-[#4A6072] text-sm font-medium leading-relaxed break-words">
+                      {alert.message}
+                    </p>
+
+                    {reasons.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {reasons.map((r, idx) => (
+                          <span
+                            key={idx}
+                            className="text-[11px] font-mono-tabular font-semibold px-2.5 py-0.5 rounded-full bg-white/80 text-[#14202A] border border-[#14202A]/12"
+                          >
+                            • {r}
+                          </span>
+                        ))}
+                      </div>
                     )}
 
-                    <span className="text-slate-300 font-mono text-xs px-2 py-0.5 rounded bg-slate-800 border border-slate-700">
-                      {alert.device_id}
-                    </span>
-
-                    <span className="text-slate-500 text-xs font-mono">
-                      {new Date(alert.created_at_ms).toLocaleString()}
-                    </span>
-
-                    {alert.status === 'RESOLVED' && (
-                      <span className="text-emerald-400 text-xs font-mono font-bold bg-emerald-950/80 border border-emerald-800 px-2 py-0.5 rounded">
-                        RESOLVED
-                      </span>
+                    {advisory && (
+                      <div className="text-xs text-[#14202A] font-mono-tabular bg-[#F59E0B]/20 border border-[#F59E0B]/50 p-2.5 rounded-[12px]">
+                        <span className="font-bold">Advisory: </span>
+                        {advisory}
+                      </div>
                     )}
                   </div>
 
-                  <h3 className="text-white font-bold text-base md:text-lg">{alert.type}</h3>
-                  <p className="text-slate-300 text-sm leading-relaxed">{alert.message}</p>
+                  {/* Actions */}
+                  <div className="flex flex-row md:flex-col gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedAlert(alert);
+                        setIsDrawerOpen(true);
+                      }}
+                      className="inline-flex items-center justify-center text-xs px-4 py-2 bg-white/85 hover:bg-white text-[#173F5F] border border-[#14202A]/12 rounded-full transition-colors font-bold"
+                    >
+                      <Cpu className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                      <span>Inspect Evidence</span>
+                    </button>
 
-                  {/* Explainable Reasons and Advisory Chips */}
-                  {reasons.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {reasons.map((r, idx) => (
-                        <span
-                          key={idx}
-                          className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-700"
+                    {alert.status === 'ACTIVE' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleAck(alert.alert_id)}
+                          className="inline-flex items-center justify-center text-xs px-4 py-2 bg-[#2A6F9A] hover:bg-[#173F5F] rounded-full text-white transition-colors font-bold shadow-sm"
                         >
-                          • {r}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {advisory && (
-                    <div className="text-xs text-amber-300/90 font-mono bg-amber-950/40 border border-amber-850 p-2 rounded">
-                      <span className="font-bold text-amber-400">Tactical Advisory: </span>
-                      {advisory}
-                    </div>
-                  )}
+                          <CheckCircle className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                          <span>Acknowledge</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleResolve(alert.alert_id)}
+                          className="inline-flex items-center justify-center text-xs px-4 py-2 bg-[#14202A] hover:bg-[#1E3140] rounded-full text-white transition-colors font-bold shadow-sm"
+                        >
+                          <XCircle className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                          <span>Resolve</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
+              );
+            })}
 
-                {/* Actions */}
-                <div className="flex flex-row md:flex-col gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedAlert(alert);
-                      setIsDrawerOpen(true);
-                    }}
-                    className="flex items-center justify-center text-xs px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-800/50 rounded-lg transition-colors font-medium"
-                  >
-                    <Cpu className="w-3.5 h-3.5 mr-1.5" /> Inspect Evidence
-                  </button>
-
-                  {alert.status === 'ACTIVE' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleAck(alert.alert_id)}
-                        className="flex items-center justify-center text-xs px-3.5 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-white transition-colors font-medium shadow-sm"
-                      >
-                        <CheckCircle className="w-3.5 h-3.5 mr-1.5" /> Acknowledge
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleResolve(alert.alert_id)}
-                        className="flex items-center justify-center text-xs px-3.5 py-2 bg-emerald-700 hover:bg-emerald-600 rounded-lg text-white transition-colors font-medium shadow-sm"
-                      >
-                        <XCircle className="w-3.5 h-3.5 mr-1.5" /> Resolve
-                      </button>
-                    </>
-                  )}
-                </div>
+            {filteredAlerts.length === 0 && (
+              <div className="p-12 text-center space-y-2">
+                <CheckCircle className="w-10 h-10 mx-auto text-[#15803D]/50" aria-hidden="true" />
+                <p className="text-sm font-bold text-[#14202A]">
+                  {error ? 'Unable to load alerts.' : `No ${filterStatus.toLowerCase()} alerts found.`}
+                </p>
+                <p className="text-xs text-[#4A6072]">
+                  {error ? 'Check backend connection and retry.' : 'No matching records returned by /api/v1/alerts.'}
+                </p>
               </div>
-            );
-          })}
-
-          {filteredAlerts.length === 0 && (
-            <div className="p-12 text-center text-slate-500 space-y-2">
-              <CheckCircle className="w-10 h-10 mx-auto text-emerald-500/40" />
-              <p className="text-sm font-medium text-slate-400">
-                {error ? 'Unable to load alerts.' : `No ${filterStatus.toLowerCase()} alerts found.`}
-              </p>
-              <p className="text-xs text-slate-600">
-                {error ? 'Check backend connection and retry.' : 'No matching records returned by /api/v1/alerts.'}
-              </p>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        </section>
       </div>
 
       {/* Evidence Drawer Modal */}

@@ -25,6 +25,7 @@ export const App: React.FC = () => {
     location.pathname === '/' ||
     location.pathname === '/devices' ||
     location.pathname.startsWith('/devices/') ||
+    location.pathname === '/alerts' ||
     location.pathname === '/overview' ||
     location.pathname === '/login';
 
