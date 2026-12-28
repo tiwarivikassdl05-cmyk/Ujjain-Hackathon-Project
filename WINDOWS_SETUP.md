@@ -1,9 +1,11 @@
-# MineGuard AI (SIH26007) — Windows Setup & Handoff
+# MineGuard AI (SIH26007) — Windows Setup & Test Checklist
 
-Branch: `hackathon`  
-Prepared from macOS (`arm64`) with Python 3.12.16, Node 22, and `yolov8n.pt` included.
+Branch: **`ui-corbel-style`** (branched from `ui-redesign`, which branched from `hackathon`; **not merged into `hackathon`**)  
+Prepared from macOS (`arm64`) with Python 3.12.16, Node 22, bundled local `Urbanist` fonts, and `yolov8n.pt` included.
 
-> **Do not commit** `.env`, `config/passwd`, `packages/firmware/src/main/config.local.h`, or `*.db`. None of those files are inside `MineGuard-windows.zip`.
+> **Do not commit or share** `.env`, `config/passwd`, `packages/firmware/src/main/config.local.h`, `*.db`, `*.db-shm`, `*.db-wal`, or `design-refs/`. None of those files are inside `MineGuard-windows.zip`.
+
+Also read [DEMO_SCRIPT.md](DEMO_SCRIPT.md) before rehearsing with judges.
 
 ---
 
@@ -26,7 +28,7 @@ git status
 git branch
 ```
 
-Confirm you are on `hackathon`.
+Confirm you are on **`ui-corbel-style`**.
 
 ---
 
@@ -38,7 +40,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\pip.exe install -r packages\backend\requirements.txt -r packages\ai_service\requirements.txt -r packages\cv_pipeline\requirements.txt
 ```
 
-Note: `yolov8n.pt` (6.2 MB) is already in the repo root; if missing, running the camera node once while online downloads it automatically.
+`yolov8n.pt` (6.2 MB) is already in the repo root.
 
 ---
 
@@ -52,11 +54,13 @@ npm test
 cd ..\..
 ```
 
+All fonts (`Urbanist`, `IBM Plex Sans`, `JetBrains Mono`) are bundled locally — no internet access is required while the demo runs.
+
 ---
 
-## 5. Set up Mosquitto passwords and verify anonymous publish is refused
+## 5. Set up Mosquitto passwords and ACL
 
-Run in PowerShell from the repo root (you will type each password directly into `mosquitto_passwd`; do not paste them into chat or commit `config\passwd`):
+Run in PowerShell from the repo root (type each password directly into `mosquitto_passwd`; do not paste them into chat or commit `config\passwd`):
 
 ```powershell
 mosquitto_passwd -c config\passwd backend
@@ -70,7 +74,7 @@ Start Mosquitto using the repo config (in its own PowerShell window):
 mosquitto -c config\mosquitto.conf -v
 ```
 
-In a second PowerShell window, **verify anonymous publishing is refused**:
+Verify **anonymous publishing is refused** (in a second PowerShell window):
 
 ```powershell
 mosquitto_pub -h localhost -p 1883 -t mineguard/device001/range -m x
@@ -78,11 +82,11 @@ mosquitto_pub -h localhost -p 1883 -t mineguard/device001/range -m x
 
 Expected: refused (`Connection Refused: not authorised.`).
 
-Also allow **TCP port 1883** inbound on your **Private** network in Windows Defender Firewall so the ESP8266 can connect over the phone hotspot/router.
+Allow **TCP port 1883** inbound on your **Private** network in Windows Defender Firewall so the ESP8266 can reach the broker.
 
 ---
 
-## 6. Create root `.env` and seed a fresh database
+## 6. Create root `.env` and initialize database
 
 Generate a secret key:
 
@@ -98,14 +102,14 @@ DATABASE_URL=sqlite:///./conveyorguard.db
 MQTT_HOST=localhost
 MQTT_PORT=1883
 MQTT_USERNAME=backend
-MQTT_PASSWORD=<backend password you set in step 5>
+MQTT_PASSWORD=<backend password from step 5>
 CAMERA_MQTT_USERNAME=camera
-CAMERA_MQTT_PASSWORD=<camera password you set in step 5>
+CAMERA_MQTT_PASSWORD=<camera password from step 5>
 MINEGUARD_USERNAME=admin
 MINEGUARD_PASSWORD=<strong admin password>
 ```
 
-Initialize and seed the database (delete any old `conveyorguard.db` first if switching between `alembic` and `seed_db.py` — running `alembic upgrade head` **before** `seed_db.py` avoids `table users already exists`):
+Initialize and seed a clean database:
 
 ```powershell
 Remove-Item conveyorguard.db -ErrorAction SilentlyContinue
@@ -115,9 +119,11 @@ Pop-Location
 .\.venv\Scripts\python.exe scripts\seed_db.py
 ```
 
+*(Note: `scripts/start_all.sh` on macOS/Linux/WSL was fixed to detect legacy un-versioned DBs and run `alembic stamp head` without wiping existing rows.)*
+
 ---
 
-## 7. Run all automated tests
+## 7. Run automated backend & CV tests
 
 ```powershell
 $env:JWT_SECRET_KEY="test-secret-0123456789012345678901234567"
@@ -140,10 +146,10 @@ Copy `packages\firmware\src\main\config.local.h.example` to `packages\firmware\s
 #define MQTT_PORT 1883
 #define DEVICE_ID "device001"
 #define MQTT_USER "vehicle"
-#define MQTT_PASS "<vehicle password you set in step 5>"
+#define MQTT_PASS "<vehicle password from step 5>"
 ```
 
-Compile with `arduino-cli` (no Rosetta issue on Windows x64):
+Compile and upload with `arduino-cli`:
 
 ```powershell
 arduino-cli config init --overwrite
@@ -152,13 +158,10 @@ arduino-cli core update-index
 arduino-cli core install esp8266:esp8266
 arduino-cli lib install "PubSubClient" "ArduinoJson@6.21.5"
 arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 packages\firmware\src\main
-```
-
-Fix only any compile errors without weakening safety rules. Then flash (`-p COMx` with your NodeMCU port from Device Manager):
-
-```powershell
 arduino-cli upload -p COMx --fqbn esp8266:esp8266:nodemcuv2 packages\firmware\src\main
 ```
+
+Fix only compile errors without weakening any safety rule.
 
 ---
 
@@ -170,33 +173,46 @@ Ensure Mosquitto is running with `config\mosquitto.conf`, then run:
 .\start.ps1
 ```
 
-Or run manually in separate windows:
-- Backend (1 worker only!): `cd packages\backend && ..\..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1`
-- Camera node: `.\.venv\Scripts\python.exe -m packages.cv_pipeline.main`
-- Frontend: `cd packages\frontend && npm run dev`
+Or run manually in separate PowerShell windows:
+- **Backend (1 worker only):** `cd packages\backend && ..\..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1`
+- **Camera node:** `.\.venv\Scripts\python.exe -m packages.cv_pipeline.main`
+- **Frontend:** `cd packages\frontend && npm run dev`
 
 ---
 
-## 10. Status from Mac (what is tested vs. NOT TESTED)
+## 10. Windows Test Checklist (mark PASS only after seeing real output)
 
-### Tested & Passing on Mac
-- `sync_alerts` resolves open `ALT_CV_*` alerts with `resolved_at` before adding a `CRITICAL` alert (`c89d726`).
-- Python 3.12.16 `.venv` created with all `backend`, `ai_service`, and `cv_pipeline` requirements (`86` packages) + `yolov8n.pt` (6.2 MB, 80 classes).
-- CV tests: **6 passed** (`test_cv_engine.py` + `test_detect_and_payload.py`).
-- Backend tests: **77 passed, 9 skipped** (including `test_safety.py`, `test_health.py`, `test_config.py`, `test_commands.py`, `test_cv_danger_when_warning_exists`).
-- Frontend build (`tsc && vite build`): **passed** (`dist/` built cleanly).
-- Frontend tests (`vitest run`): **3 files, 7 tests passed** (including `SafetyBanner` `NO DATA` and `HazardRadar` `NO DATA` tests).
-- Alembic migrations (`0001_initial_schema` -> `6b71f40b00be` -> `7acb0a1161b6`) + `scripts/seed_db.py` passed on a clean DB.
-- Live backend `/health`, `/api/v1/health`, `/api/v1/auth/login`, `/api/v1/safety/state` (direct `:8000` and proxied via Vite `:5173`) returned `200`.
-- Live camera node served MJPEG with JPEG header at `http://127.0.0.1:8001/video_feed` using `packages/cv_pipeline/test_benchmark.mp4` (`yolov8n.pt` inference ran cleanly).
-- Vite proxy returned HTTP `500` in `0.013s` after killing the backend (so `SafetyBanner`, which polls every 1 s with 2 s timeout, flips to `NO DATA` within 3 s).
-- Fail-safe E-Stop escalation confirmed: even when MQTT publish returned `503` (no broker), `GET /api/v1/safety/state` escalated to `DANGER` (`EMERGENCY_STOP`) and `/resume` did not clear it.
+| # | Check | Command / Action | Status | Notes / Real Output |
+|---|---|---|---|---|
+| 1 | Mosquitto starts with auth + ACL | `mosquitto -c config\mosquitto.conf -v` | `NOT TESTED` | |
+| 2 | Anonymous publish refused | `mosquitto_pub -h localhost -p 1883 -t mineguard/device001/range -m x` | `NOT TESTED` | |
+| 3 | ACL enforces per-role topics | Verify `camera` only writes `cv-telemetry`, `vehicle` only writes `range` & reads `cmd/#` | `NOT TESTED` | |
+| 4 | Emergency Stop on `cmd/stop` | Click **Emergency Stop** → confirm `mosquitto_sub -t mineguard/device001/cmd/stop` receives `{"active": true}` retained & HTTP `200` | `NOT TESTED` | |
+| 5 | Resume on `cmd/stop` | Click **Resume** → confirm `{"active": false}` retained, HTTP `200`, returns to `SAFE` after `3.0 s` | `NOT TESTED` | |
+| 6 | Live webcam + YOLOv8n | `python -m packages.cv_pipeline.main` → open `http://localhost:8001/video_feed` with person in frame | `NOT TESTED` | |
+| 7 | ESP8266 compile | `arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 packages\firmware\src\main` | `NOT TESTED` | |
+| 8 | ESP8266 flash + Wi-Fi/MQTT connect | `arduino-cli upload -p COMx ...` + Serial Monitor `115200` | `NOT TESTED` | |
+| 9 | HC-SR04 range sensor | Hand at `20 cm`, `50 cm`, `> 80 cm` → check `range` payload & dashboard discrete zone | `NOT TESTED` | |
+| 10 | Green / Yellow / Red LEDs | Verify `D2` (Green), `D6` (Yellow), `D7` (Red) match `SAFE` / `CAUTION` / `DANGER` / `FAULT` | `NOT TESTED` | |
+| 11 | Buzzer (`D5`) | Sounds on `DANGER` (`≤ 30 cm`, close object, E-Stop) and **silent** on `FAULT` (server down) | `NOT TESTED` | |
+| 12 | Full 7-step acceptance demo | Clear → person → tracing paper fog → fog + `≤ 30 cm` → E-Stop → kill backend (`FAULT` / `NO DATA`) → offline `≤ 30 cm` buzzer | `NOT TESTED` | |
 
-### NOT TESTED on Mac (verify tomorrow on Windows)
-- **Mosquitto broker & authentication (`config/mosquitto.conf`, `config/acl`, `config/passwd`):** `brew` and `mosquitto` were not installed on this Mac. Anonymous publish refusal is **NOT TESTED**.
-- **Emergency stop & resume over MQTT:** returned `503` without a running broker; end-to-end delivery to vehicle over `cmd/stop` is **NOT TESTED**.
-- **Live Mac webcam capture:** macOS denied camera authorization (`OpenCV: not authorized to capture video (status 0)`), so webcam `0` with a live person was **NOT TESTED**. Only `test_benchmark.mp4` was tested (`objs=[]`).
-- **Live visual browser check of the React dashboard** (login UI, banner transition to `NO DATA` on backend kill, clicking Emergency Stop / Resume buttons): **NOT TESTED**.
-- **Firmware compile (`arduino-cli compile` for `esp8266:esp8266:nodemcuv2`):** failed on Apple Silicon without Rosetta 2 (`bad CPU type in executable` because `esp8266:esp8266@3.1.2` ships `x86_64` `python3` and `xtensa-lx106-elf-g++`). **NOT COMPILED.**
-- **ESP8266 flashing, HC-SR04 wiring, LEDs, buzzer, and 7-step hardware acceptance demo:** **NOT TESTED.**
-- **`scripts/start_all.sh` on pre-existing un-migrated DB:** fails on `alembic upgrade head` with `table users already exists` if `seed_db.py` created the DB first. Workaround: delete `conveyorguard.db` before running `alembic upgrade head` then `seed_db.py`.
+---
+
+## 11. Status Verified on macOS (`ui-corbel-style`)
+
+### Verified Passing (Real Output)
+- **Frontend tests (`vitest run`):** `7 passed (7)`, `25 passed (25)` (includes `SafetyBanner` exact hex/dark-text checks, `StatusBar`, `DeviceDetailPage` monotonic staleness timer & clock-skew tests, `LandingPage`, `DashboardControls`, `DashboardPage`, `App`).
+- **Frontend build (`tsc && vite build`):** passed (`✓ built in 1.68s`); local `Urbanist`, `IBM Plex Sans`, and `JetBrains Mono` `.woff2` files bundled; zero external CDN font links.
+- **CV tests (`pytest packages/cv_pipeline/`):** `6 passed`.
+- **Backend tests (`pytest`):** `77 passed, 9 skipped`.
+- **Safe DB migration (`scripts/start_all.sh`):** verified fresh DB (`7acb0a1161b6`), legacy un-versioned seeded DB (`alembic stamp head`, sentinel row preserved), and versioned re-run.
+- **Real-backend UI audit** (live `uvicorn --workers 1` + Vite proxy `:5173`): checked `/overview`, `/login`, `/`, `/devices/device001`, `/alerts`, real `/health`, `/safety/state`, E-Stop/Resume `503` fail-safe latch without Mosquitto, and `NO DATA` / `Backend: OFFLINE` after killing backend.
+- **Camera node replay (`test_benchmark.mp4`):** served MJPEG at `http://127.0.0.1:8001/video_feed` with YOLOv8n inference.
+
+### Still NOT TESTED on macOS
+- Mosquitto broker, `config/passwd`, `config/acl`, and anonymous publish refusal (not installed on this Mac).
+- Live MQTT `cv-telemetry`, `range`, `cmd/risk`, and retained `cmd/stop` delivery (`200` path for E-Stop/Resume).
+- Live webcam (`0`) capture (`OpenCV: not authorized to capture video (status 0)`).
+- ESP8266 `main.ino` compile (`esp8266:esp8266@3.1.2` ships `x86_64` tools, no Rosetta 2 on this Mac).
+- ESP8266 flashing, Wi-Fi/MQTT link, HC-SR04 wiring, LEDs, buzzer, and physical 7-step bench demo.
