@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import { MineGuardMark } from '../components/MineGuardMark';
+import { ContourBackdrop } from '../components/ContourBackdrop';
 import { HazardRadar, CVTelemetry } from '../components/HazardRadar';
 import { TelemetryTrendChart, TelemetryPoint } from '../components/TelemetryTrendChart';
 import { ExplainabilityDrawer, AlertEvidence } from '../components/ExplainabilityDrawer';
@@ -313,9 +314,10 @@ export const DashboardPage: React.FC = () => {
       : 'text-emerald-400';
 
   return (
-    <div className="min-h-screen bg-[#0b0f14] text-[#eef2f6]">
+    <div className="relative min-h-screen bg-[#0b0f14] text-[#eef2f6]">
+      <ContourBackdrop />
       {/* STICKY COMMAND BAR — Emergency Stop & Resume always oversized & visible without scrolling (from Direction B) */}
-      <div className="sticky top-0 z-30 bg-[#0b0f14]/95 backdrop-blur-md border-b border-[#24303e] px-4 md:px-6 py-3 shadow-lg">
+      <div className="sticky top-0 z-30 bg-[#0b0f14]/92 backdrop-blur-md border-b border-[#24303e] px-4 md:px-6 py-3 shadow-lg">
         <div className="max-w-[1600px] mx-auto flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-lg bg-[#111821] border border-[#24303e] flex items-center justify-center shrink-0">
@@ -326,7 +328,7 @@ export const DashboardPage: React.FC = () => {
                 <h1 className="text-lg sm:text-xl font-bold tracking-wide text-white">
                   MineGuard AI
                 </h1>
-                <span className="text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-mono-tabular font-bold uppercase tracking-wider">
+                <span className="text-[10px] bg-[#2F6BFF]/20 text-[#22D3EE] border border-[#2F6BFF]/50 px-2 py-0.5 rounded font-mono-tabular font-bold uppercase tracking-wider">
                   SIH26007
                 </span>
                 <span className="text-xs font-mono-tabular text-[#8fa0b3] bg-[#111821] border border-[#24303e] px-2 py-0.5 rounded">
@@ -396,7 +398,7 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* MAIN COCKPIT CONTENT */}
-      <div className="max-w-[1600px] mx-auto px-4 md:px-6 py-4 space-y-4 mg-page-enter">
+      <div className="relative z-10 max-w-[1600px] mx-auto px-4 md:px-6 py-4 space-y-4 mg-page-enter">
         {/* 1. LARGEST ELEMENT ON SCREEN: Fused Safety Banner */}
         <SafetyBanner onStateChange={handleSafetyStateChange} />
 
@@ -416,7 +418,7 @@ export const DashboardPage: React.FC = () => {
                 </span>
               </div>
             </div>
-            <Cpu className="w-6 h-6 text-[#8fa0b3] shrink-0" aria-hidden="true" />
+            <Cpu className="w-6 h-6 text-[#22D3EE] shrink-0" aria-hidden="true" />
           </div>
 
           <div className="mg-panel rounded-xl px-4 py-3.5 flex items-center justify-between gap-3">
@@ -443,7 +445,7 @@ export const DashboardPage: React.FC = () => {
                 </span>
               </div>
             </div>
-            <Eye className="w-6 h-6 text-[#8fa0b3] shrink-0" aria-hidden="true" />
+            <Eye className="w-6 h-6 text-[#22D3EE] shrink-0" aria-hidden="true" />
           </div>
 
           <div className="mg-panel rounded-xl px-4 py-3.5 flex items-center justify-between gap-3">
@@ -477,8 +479,8 @@ export const DashboardPage: React.FC = () => {
                 onClick={() => setSelectedDeviceId(d.device_id)}
                 className={`px-3 py-1.5 rounded-md text-xs font-mono-tabular font-semibold transition-colors shrink-0 inline-flex items-center gap-2 ${
                   selectedDeviceId === d.device_id
-                    ? 'bg-amber-500 text-[#0b0f14] font-bold'
-                    : 'bg-[#161f2b] text-[#cbd5e1] border border-[#24303e] hover:border-[#334357] hover:text-white'
+                    ? 'bg-[#2F6BFF] text-white border border-[#22D3EE]/60 font-bold shadow-sm shadow-[#2F6BFF]/40'
+                    : 'bg-[#161f2b] text-[#cbd5e1] border border-[#24303e] hover:border-[#2F6BFF]/60 hover:text-white'
                 }`}
               >
                 <span
@@ -533,7 +535,7 @@ export const DashboardPage: React.FC = () => {
             <div className="mg-panel rounded-xl p-4 shadow-lg space-y-3 mg-enter mg-enter-d2">
               <div className="flex items-center justify-between border-b border-[#24303e] pb-2">
                 <h3 className="text-[11px] font-mono-tabular font-bold uppercase tracking-wider text-[#8fa0b3] flex items-center gap-1.5">
-                  <Radio className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                  <Radio className="w-3.5 h-3.5 text-[#22D3EE]" aria-hidden="true" />
                   <span>Range Sensor &amp; Safety Logic</span>
                 </h3>
                 <span className="text-[10px] font-mono-tabular text-[#8fa0b3]">HC-SR04 · /safety/state</span>
@@ -589,7 +591,7 @@ export const DashboardPage: React.FC = () => {
                   </div>
                 </div>
                 <p className="text-[10px] text-[#8fa0b3] mt-2">
-                  Zone only — <span className="font-mono-tabular">/safety/state</span> does not expose raw centimetre distance.
+                  Distance zone
                 </p>
               </div>
 
