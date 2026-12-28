@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft,
   Activity,
@@ -15,7 +15,8 @@ import {
   Clock,
 } from 'lucide-react';
 import api from '../api/axios_client';
-import { ContourBackdrop } from '../components/ContourBackdrop';
+import { OceanBackdrop } from '../components/OceanBackdrop';
+import { OceanDock } from '../components/OceanDock';
 import { MineGuardMark } from '../components/MineGuardMark';
 
 interface CVObject {
@@ -58,28 +59,39 @@ interface Alert {
 
 type RiskKind = 'SAFE' | 'CAUTION' | 'DANGER' | 'NO DATA';
 
-const RISK_STYLE: Record<RiskKind, { bg: string; badge: string; label: string; Icon: React.FC<{ className?: string }> }> = {
+const RISK_STYLE: Record<
+  RiskKind,
+  { bg: string; text: string; sub: string; iconBox: string; label: string; Icon: React.FC<{ className?: string }> }
+> = {
   SAFE: {
-    bg: 'bg-emerald-600 border-emerald-400/60',
-    badge: 'bg-emerald-950/80 text-emerald-200 border-emerald-600/60',
+    bg: 'bg-[#15803D] border-white/30',
+    text: 'text-white',
+    sub: 'text-white/90',
+    iconBox: 'bg-white/15 border-white/30 text-white',
     label: 'Path clear on latest camera frame',
     Icon: ShieldCheck,
   },
   CAUTION: {
-    bg: 'bg-amber-600 border-amber-300/60',
-    badge: 'bg-amber-950/80 text-amber-200 border-amber-600/60',
+    bg: 'bg-[#F59E0B] border-[#14202A]/15',
+    text: 'text-[#14202A]',
+    sub: 'text-[#14202A]/85',
+    iconBox: 'bg-[#14202A]/10 border-[#14202A]/20 text-[#14202A]',
     label: 'Reduced visibility or medium-distance object',
     Icon: AlertTriangle,
   },
   DANGER: {
-    bg: 'bg-red-600 border-red-300/70 mg-danger-pulse',
-    badge: 'bg-red-950/80 text-red-200 border-red-600/70',
+    bg: 'bg-[#DC2626] border-white/35 mg-danger-pulse',
+    text: 'text-white',
+    sub: 'text-white/95',
+    iconBox: 'bg-white/15 border-white/30 text-white',
     label: 'Immediate hazard reported on camera frame',
     Icon: ShieldAlert,
   },
   'NO DATA': {
-    bg: 'bg-gray-600 border-gray-400/50',
-    badge: 'bg-gray-800 text-gray-200 border-gray-600',
+    bg: 'bg-[#6B7280] border-white/25',
+    text: 'text-white',
+    sub: 'text-white/90',
+    iconBox: 'bg-white/15 border-white/25 text-white',
     label: 'No recent camera telemetry received',
     Icon: WifiOff,
   },
@@ -171,23 +183,24 @@ export const DeviceDetailPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="relative min-h-screen bg-[#0b0f14] text-[#eef2f6] px-4 md:px-6 py-8">
-        <ContourBackdrop />
-        <div className="relative z-10 max-w-6xl mx-auto space-y-4">
-          <div className="mg-panel rounded-xl p-6 flex items-center gap-4">
-            <div className="w-10 h-10 rounded-lg bg-[#161f2b] border border-[#2F6BFF]/40 flex items-center justify-center shrink-0">
-              <RefreshCw className="w-5 h-5 text-[#22D3EE] motion-safe:animate-spin" aria-hidden="true" />
+      <div className="relative min-h-screen text-[#14202A] font-urbanist">
+        <OceanBackdrop pauseMotion={true} />
+        <OceanDock active="device" deviceId={deviceId || 'device001'} />
+        <div className="relative z-10 lg:pl-[98px] px-4 sm:px-6 py-8 max-w-[1440px] mx-auto space-y-4">
+          <div className="oc-panel p-6 flex items-center gap-4">
+            <div className="w-11 h-11 rounded-2xl bg-[#CFE3F5] flex items-center justify-center shrink-0">
+              <RefreshCw className="w-5 h-5 text-[#173F5F] motion-safe:animate-spin" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-white">Loading device telemetry</h1>
-              <p className="text-xs font-mono-tabular text-[#8fa0b3]">
+              <h1 className="text-xl font-bold text-[#14202A]">Loading device telemetry</h1>
+              <p className="text-xs font-mono-tabular text-[#4A6072]">
                 Requesting /api/v1/devices/{deviceId || '--'} ...
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="mg-panel rounded-xl p-5 h-24 motion-safe:animate-pulse" />
+              <div key={i} className="oc-panel p-5 h-24 motion-safe:animate-pulse" />
             ))}
           </div>
         </div>
@@ -197,13 +210,14 @@ export const DeviceDetailPage: React.FC = () => {
 
   if (error || !device) {
     return (
-      <div className="relative min-h-screen bg-[#0b0f14] text-[#eef2f6] px-4 md:px-6 py-8">
-        <ContourBackdrop />
-        <div className="relative z-10 max-w-3xl mx-auto space-y-4 mg-page-enter">
+      <div className="relative min-h-screen text-[#14202A] font-urbanist" data-no-data="true">
+        <OceanBackdrop pauseMotion={true} />
+        <OceanDock active="device" deviceId={deviceId || 'device001'} />
+        <div className="relative z-10 lg:pl-[98px] px-4 sm:px-6 py-8 max-w-[1000px] mx-auto space-y-4">
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="inline-flex items-center gap-2 text-xs font-mono-tabular text-[#22D3EE] hover:text-white px-3 py-1.5 rounded-lg bg-[#111821] border border-[#24303e] hover:border-[#2F6BFF]/60 transition-colors"
+            className="inline-flex items-center gap-2 text-xs font-bold text-[#173F5F] px-4 py-2 rounded-full bg-white/80 border border-white hover:bg-white shadow-sm transition-colors"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Back to Dashboard</span>
@@ -211,16 +225,16 @@ export const DeviceDetailPage: React.FC = () => {
 
           <div
             role="alert"
-            className="bg-red-950/70 border border-red-600/70 rounded-2xl p-6 text-red-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            className="bg-[#6B7280] border border-white/30 rounded-[22px] p-6 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4"
           >
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-red-900/60 border border-red-500/60 flex items-center justify-center shrink-0">
-                <WifiOff className="w-6 h-6 text-red-200" aria-hidden="true" />
+              <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                <WifiOff className="w-6 h-6 text-white" aria-hidden="true" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-white">NO DATA — Device Unavailable</h1>
-                <p className="text-sm text-red-200 mt-1">{error || 'Device record could not be loaded.'}</p>
-                <p className="text-xs font-mono-tabular text-red-300/80 mt-2">
+                <h1 className="text-xl font-extrabold">NO DATA — Device Unavailable</h1>
+                <p className="text-sm text-white/90 mt-1">{error || 'Device record could not be loaded.'}</p>
+                <p className="text-xs font-mono-tabular text-white/80 mt-2">
                   Target ID: {deviceId || 'unknown'}
                 </p>
               </div>
@@ -228,7 +242,7 @@ export const DeviceDetailPage: React.FC = () => {
             <button
               type="button"
               onClick={fetchData}
-              className="px-4 py-2 rounded-lg bg-[#2F6BFF] hover:bg-[#2558d6] text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 shrink-0 transition-colors"
+              className="px-5 py-2.5 rounded-full bg-[#14202A] hover:bg-[#1E3140] text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 shrink-0 transition-colors"
             >
               <RefreshCw className="w-4 h-4" aria-hidden="true" />
               <span>Retry</span>
@@ -274,76 +288,90 @@ export const DeviceDetailPage: React.FC = () => {
       ? 'SAFE'
       : 'NO DATA';
 
+  const isNoData = normalizedRisk === 'NO DATA';
   const riskMeta = RISK_STYLE[normalizedRisk];
   const RiskIcon = riskMeta.Icon;
 
-  const visScore = !isStale && device.online && typeof latestCv?.visibility_score === 'number'
-    ? latestCv.visibility_score
-    : null;
-  const visState = !isStale && device.online && latestCv?.visibility_state
-    ? latestCv.visibility_state
-    : 'NO DATA';
+  const visScore =
+    !isStale && device.online && typeof latestCv?.visibility_score === 'number'
+      ? latestCv.visibility_score
+      : null;
+  const visState =
+    !isStale && device.online && latestCv?.visibility_state
+      ? latestCv.visibility_state
+      : 'NO DATA';
 
   return (
-    <div className="relative min-h-screen bg-[#0b0f14] text-[#eef2f6]">
-      <ContourBackdrop />
+    <div
+      className="relative min-h-screen text-[#14202A] font-urbanist"
+      data-no-data={isNoData ? 'true' : 'false'}
+    >
+      <OceanBackdrop pauseMotion={isNoData} />
+      <OceanDock active="device" deviceId={device.device_id} />
 
-      <div className="relative z-10 max-w-6xl mx-auto px-4 md:px-6 py-5 space-y-5 mg-page-enter">
-        {/* TOP NAV & DEVICE HEADER */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="inline-flex items-center gap-2 text-xs font-mono-tabular font-semibold text-[#cbd5e1] hover:text-white px-3.5 py-2 rounded-lg bg-[#111821] border border-[#24303e] hover:border-[#2F6BFF]/70 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4 text-[#22D3EE]" aria-hidden="true" />
-            <span>Back to Dashboard</span>
-          </button>
+      <div className="relative z-10 lg:pl-[98px] px-4 sm:px-6 pt-3 pb-8 max-w-[1440px] mx-auto space-y-4">
+        {/* TOP PILL BAR */}
+        <header className="oc-pill-bar rounded-[24px] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Link to="/" className="w-9 h-9 rounded-xl bg-[#14202A] flex items-center justify-center shrink-0">
+              <MineGuardMark className="w-6 h-6" />
+            </Link>
+            <span className="text-lg font-extrabold tracking-tight text-[#14202A]">MineGuard AI</span>
+            <span className="text-[10px] font-mono-tabular font-bold px-2 py-0.5 rounded-full bg-[#173F5F] text-white">
+              SIH26007
+            </span>
+          </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#173F5F] px-3.5 py-2 rounded-full bg-white/80 hover:bg-white border border-white transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Back to Dashboard</span>
+            </button>
             <span
-              className={`inline-flex items-center gap-1.5 text-[11px] font-mono-tabular font-bold px-2.5 py-1 rounded-full border ${
-                device.online
-                  ? 'bg-emerald-950/80 text-emerald-300 border-emerald-600/60'
-                  : 'bg-gray-800 text-gray-300 border-gray-600'
+              className={`inline-flex items-center gap-1.5 text-[11px] font-mono-tabular font-bold px-3 py-1.5 rounded-full ${
+                device.online ? 'bg-[#15803D] text-white' : 'bg-[#6B7280] text-white'
               }`}
             >
-              <span
-                className={`w-2 h-2 rounded-full ${device.online ? 'bg-emerald-400' : 'bg-gray-400'}`}
-                aria-hidden="true"
-              />
+              <span className="w-2 h-2 rounded-full bg-white" aria-hidden="true" />
               <span>{device.online ? 'ONLINE' : 'OFFLINE'}</span>
             </span>
             <button
               type="button"
               onClick={fetchData}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111821] hover:bg-[#161f2b] border border-[#24303e] hover:border-[#2F6BFF]/60 text-xs font-mono-tabular text-[#cbd5e1] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#14202A] hover:bg-[#1E3140] text-white text-xs font-mono-tabular transition-colors"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-[#22D3EE]" aria-hidden="true" />
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{lastRefreshed ? lastRefreshed.toLocaleTimeString() : 'Sync'}</span>
             </button>
           </div>
-        </div>
+        </header>
 
-        <div className="mg-panel rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* DEVICE HEADER + STATUS BANNER */}
+        <section className={`oc-panel p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 ${isNoData ? '' : 'mg-enter'}`}>
           <div className="flex items-center gap-4 min-w-0">
-            <div className="w-12 h-12 rounded-xl bg-[#161f2b] border border-[#2F6BFF]/50 flex items-center justify-center shrink-0">
-              <MineGuardMark className="w-8 h-8" />
+            <div className="w-14 h-14 rounded-2xl bg-[#14202A] flex items-center justify-center shrink-0">
+              <MineGuardMark className="w-9 h-9" />
             </div>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold text-white tracking-tight truncate">{device.name}</h1>
-                <span className="text-[10px] font-mono-tabular font-bold px-2 py-0.5 rounded bg-[#2F6BFF]/20 text-[#22D3EE] border border-[#2F6BFF]/50">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#14202A] tracking-tight truncate">
+                  {device.name}
+                </h1>
+                <span className="text-xs font-mono-tabular font-bold px-2.5 py-0.5 rounded-full bg-[#173F5F] text-white">
                   {device.device_id}
                 </span>
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-4 text-xs font-mono-tabular text-[#8fa0b3]">
+              <div className="mt-1 flex flex-wrap items-center gap-4 text-xs font-mono-tabular text-[#4A6072]">
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-[#22D3EE]" aria-hidden="true" />
+                  <MapPin className="w-3.5 h-3.5 text-[#2A6F9A]" aria-hidden="true" />
                   <span>{device.location || 'Location not set'}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Cpu className="w-3.5 h-3.5 text-[#22D3EE]" aria-hidden="true" />
+                  <Cpu className="w-3.5 h-3.5 text-[#2A6F9A]" aria-hidden="true" />
                   <span>State: {device.state || 'NO DATA'}</span>
                 </span>
               </div>
@@ -353,124 +381,132 @@ export const DeviceDetailPage: React.FC = () => {
           <div
             role="status"
             aria-label={`Device risk state ${normalizedRisk}`}
-            className={`px-5 py-3 rounded-xl border text-white flex items-center gap-3 shrink-0 ${riskMeta.bg}`}
+            className={`px-6 py-4 rounded-[18px] border flex items-center gap-3.5 shrink-0 shadow-md ${riskMeta.bg} ${riskMeta.text}`}
           >
-            <RiskIcon className="w-7 h-7 shrink-0" aria-hidden="true" />
+            <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${riskMeta.iconBox}`}>
+              <RiskIcon className="w-6 h-6" aria-hidden="true" />
+            </div>
             <div>
-              <div className="text-2xl font-black font-mono-tabular leading-none">{normalizedRisk}</div>
-              <div className="text-[10px] text-white/90 mt-1">{riskMeta.label}</div>
+              <div className="text-3xl font-extrabold leading-none">{normalizedRisk}</div>
+              <div className={`text-[11px] font-semibold mt-1 ${riskMeta.sub}`}>{riskMeta.label}</div>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* OFFLINE NOTICE */}
         {!device.online && (
           <div
             role="alert"
-            className="bg-gray-800/90 border border-gray-600 rounded-xl px-4 py-3 text-gray-200 flex items-center gap-3 text-xs font-mono-tabular"
+            className="bg-[#6B7280] border border-white/25 rounded-full px-5 py-2.5 text-white flex items-center gap-2.5 text-xs font-semibold shadow-sm"
           >
-            <WifiOff className="w-4 h-4 text-gray-300 shrink-0" aria-hidden="true" />
+            <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
               Device is currently OFFLINE. Last camera frame is treated as NO DATA until fresh telemetry arrives.
             </span>
           </div>
         )}
 
-        {/* METRIC CARDS */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mg-enter mg-enter-d1">
-          <MetricCard
-            title="Visibility State"
-            value={visState}
-            unit={visScore !== null ? `Optical score: ${(visScore * 100).toFixed(0)}%` : 'No recent reading'}
-            icon={<Eye className="w-4 h-4 text-[#22D3EE]" aria-hidden="true" />}
-          >
-            <div className="mt-2.5 w-full h-2 rounded-full bg-[#1f2937] overflow-hidden">
+        {/* FOUR SOLID OCEAN METRIC TILES */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className={`rounded-[22px] p-4 shadow-[0_14px_30px_-20px_rgba(20,32,42,0.35)] border border-white/50 ${isNoData ? '' : 'mg-enter mg-enter-d1'}`} style={{ backgroundColor: '#9FCBEF' }}>
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#173F5F]">
+              <span>Visibility State</span>
+              <Eye className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <div className="mt-2 text-2xl sm:text-3xl font-extrabold font-mono-tabular text-[#14202A]">{visState}</div>
+            <div className="mt-1 text-[11px] font-mono-tabular text-[#173F5F]">
+              {visScore !== null ? `Optical score: ${(visScore * 100).toFixed(0)}%` : 'No recent reading'}
+            </div>
+            <div className="mt-2.5 w-full h-2 rounded-full bg-[#14202A]/15 overflow-hidden">
               <div
                 className={`h-full mg-value-transition ${
-                  visScore === null
-                    ? 'bg-gray-600'
-                    : visScore >= 0.6
-                    ? 'bg-emerald-500'
-                    : visScore >= 0.3
-                    ? 'bg-amber-500'
-                    : 'bg-red-500'
+                  visScore === null ? 'bg-[#6B7280]' : visScore >= 0.6 ? 'bg-[#15803D]' : visScore >= 0.3 ? 'bg-[#F59E0B]' : 'bg-[#DC2626]'
                 }`}
                 style={{ width: visScore !== null ? `${Math.min(100, Math.max(0, visScore * 100))}%` : '0%' }}
               />
             </div>
-          </MetricCard>
+          </div>
 
-          <MetricCard
-            title="Camera Risk"
-            value={normalizedRisk}
-            unit={
-              !isStale && device.online && latestCv?.reason_codes && latestCv.reason_codes.length > 0
+          <div className={`rounded-[22px] p-4 shadow-[0_14px_30px_-20px_rgba(20,32,42,0.35)] border border-white/50 ${isNoData ? '' : 'mg-enter mg-enter-d2'}`} style={{ backgroundColor: '#9FDCE0' }}>
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#173F5F]">
+              <span>Camera Risk</span>
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <div className="mt-2 text-2xl sm:text-3xl font-extrabold font-mono-tabular text-[#14202A]">{normalizedRisk}</div>
+            <div className="mt-1 text-[11px] font-mono-tabular text-[#173F5F] truncate">
+              {!isStale && device.online && latestCv?.reason_codes && latestCv.reason_codes.length > 0
                 ? latestCv.reason_codes.join(' · ')
                 : normalizedRisk === 'NO DATA'
                 ? 'Awaiting fresh telemetry'
-                : 'No active reason codes'
-            }
-            icon={<ShieldCheck className="w-4 h-4 text-[#22D3EE]" aria-hidden="true" />}
-          />
+                : 'No active reason codes'}
+            </div>
+          </div>
 
-          <MetricCard
-            title="Camera Pipeline"
-            value={pipelineStatus}
-            unit={device.online ? 'Device online' : 'Device offline'}
-            icon={<Camera className="w-4 h-4 text-[#22D3EE]" aria-hidden="true" />}
-          />
+          <div className={`rounded-[22px] p-4 shadow-[0_14px_30px_-20px_rgba(20,32,42,0.35)] border border-white/50 ${isNoData ? '' : 'mg-enter mg-enter-d3'}`} style={{ backgroundColor: '#CFE3F5' }}>
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#173F5F]">
+              <span>Camera Pipeline</span>
+              <Camera className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <div className="mt-2 text-2xl sm:text-3xl font-extrabold font-mono-tabular text-[#14202A]">{pipelineStatus}</div>
+            <div className="mt-1 text-[11px] font-mono-tabular text-[#173F5F]">
+              {device.online ? 'Device online' : 'Device offline'}
+            </div>
+          </div>
 
-          <MetricCard
-            title="Telemetry Sequence"
-            value={latestCv ? `#${latestCv.sequence_no}` : '--'}
-            unit={
-              ageSec !== null
+          <div className={`rounded-[22px] p-4 shadow-[0_14px_30px_-20px_rgba(20,32,42,0.35)] border border-white/50 ${isNoData ? '' : 'mg-enter mg-enter-d4'}`} style={{ backgroundColor: '#8FC6D6' }}>
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#173F5F]">
+              <span>Telemetry Sequence</span>
+              <Activity className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <div className="mt-2 text-2xl sm:text-3xl font-extrabold font-mono-tabular text-[#14202A]">
+              {latestCv ? `#${latestCv.sequence_no}` : '--'}
+            </div>
+            <div className="mt-1 text-[11px] font-mono-tabular text-[#173F5F] truncate">
+              {ageSec !== null
                 ? `${ageSec.toFixed(1)} s ago${clockSkewed ? ' (clock skew)' : ''}`
-                : 'No CV messages yet'
-            }
-            icon={<Activity className="w-4 h-4 text-[#22D3EE]" aria-hidden="true" />}
-          />
-        </div>
+                : 'No CV messages yet'}
+            </div>
+          </div>
+        </section>
 
-        {/* TWO-COLUMN DETAIL PANEL */}
+        {/* DETAIL PANELS */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* DETECTED OBJECTS */}
-          <section className="mg-panel rounded-xl p-5 space-y-3 mg-enter mg-enter-d2">
-            <div className="flex items-center justify-between border-b border-[#24303e] pb-2.5">
-              <h2 className="text-xs font-mono-tabular font-bold uppercase tracking-wider text-[#8fa0b3]">
-                Detected Objects (Latest Frame)
-              </h2>
-              <span className="text-[10px] font-mono-tabular text-[#22D3EE]">YOLOv8n</span>
+          <section className={`oc-panel p-5 space-y-3 ${isNoData ? '' : 'mg-enter mg-enter-d2'}`}>
+            <div className="flex items-center justify-between border-b border-[#14202A]/10 pb-2.5">
+              <h2 className="text-sm font-bold text-[#14202A]">Detected Objects (Latest Frame)</h2>
+              <span className="text-[10px] font-mono-tabular font-bold px-2.5 py-0.5 rounded-full bg-[#CFE3F5] text-[#173F5F]">
+                YOLOv8n
+              </span>
             </div>
 
             {!device.online || isStale ? (
-              <div className="mg-subpanel rounded-lg p-6 text-center text-gray-300">
-                <WifiOff className="w-6 h-6 text-gray-400 mx-auto mb-2" aria-hidden="true" />
-                <div className="text-sm font-bold font-mono-tabular">NO DATA</div>
-                <p className="text-xs text-[#8fa0b3] mt-1">
+              <div className="rounded-[16px] bg-[#E8EEF3] border border-[#14202A]/10 p-8 text-center">
+                <WifiOff className="w-6 h-6 text-[#4A6072] mx-auto mb-2" aria-hidden="true" />
+                <div className="text-base font-extrabold text-[#14202A]">NO DATA</div>
+                <p className="text-xs text-[#4A6072] mt-1">
                   {!device.online ? 'Device is offline.' : `No fresh camera telemetry within ${CV_STALE_S.toFixed(1)} s.`}
                 </p>
               </div>
             ) : latestCv?.objects && latestCv.objects.length > 0 ? (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {latestCv.objects.map((obj, idx) => (
                   <div
                     key={idx}
-                    className="mg-subpanel rounded-lg p-3 flex items-center justify-between gap-3"
+                    className="oc-subpanel p-3.5 flex items-center justify-between gap-3"
                   >
                     <div>
-                      <span className="text-sm font-bold uppercase text-white">{obj.class}</span>
-                      <span className="text-xs font-mono-tabular text-[#22D3EE] ml-2">
+                      <span className="text-sm font-extrabold uppercase text-[#14202A]">{obj.class}</span>
+                      <span className="text-xs font-mono-tabular font-semibold text-[#2A6F9A] ml-2">
                         {(obj.confidence * 100).toFixed(0)}% conf
                       </span>
                     </div>
                     <span
-                      className={`text-[10px] font-mono-tabular font-bold px-2.5 py-1 rounded border uppercase ${
+                      className={`text-[10px] font-mono-tabular font-bold px-2.5 py-1 rounded-full uppercase ${
                         obj.proximity === 'CLOSE'
-                          ? 'bg-red-950/80 text-red-200 border-red-600/70'
+                          ? 'bg-[#DC2626] text-white'
                           : obj.proximity === 'MEDIUM'
-                          ? 'bg-amber-950/80 text-amber-200 border-amber-600/70'
-                          : 'bg-emerald-950/80 text-emerald-200 border-emerald-600/60'
+                          ? 'bg-[#F59E0B] text-[#14202A]'
+                          : 'bg-[#15803D] text-white'
                       }`}
                     >
                       {obj.proximity || 'UNKNOWN'}
@@ -479,56 +515,53 @@ export const DeviceDetailPage: React.FC = () => {
                 ))}
               </div>
             ) : (
-              <div className="mg-subpanel rounded-lg p-6 text-center text-xs text-[#8fa0b3]">
+              <div className="rounded-[16px] bg-[#E8EEF3]/70 border border-[#14202A]/10 p-8 text-center text-xs text-[#4A6072]">
                 No people or vehicles detected in the latest camera frame.
               </div>
             )}
           </section>
 
-          {/* ACTIVE ALERTS */}
-          <section className="mg-panel rounded-xl p-5 space-y-3 mg-enter mg-enter-d3">
-            <div className="flex items-center justify-between border-b border-[#24303e] pb-2.5">
-              <h2 className="text-xs font-mono-tabular font-bold uppercase tracking-wider text-[#8fa0b3] flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-400" aria-hidden="true" />
+          <section className={`oc-panel p-5 space-y-3 ${isNoData ? '' : 'mg-enter mg-enter-d3'}`}>
+            <div className="flex items-center justify-between border-b border-[#14202A]/10 pb-2.5">
+              <h2 className="text-sm font-bold text-[#14202A] flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-[#173F5F]" aria-hidden="true" />
                 <span>Active Safety Alerts ({alerts.length})</span>
               </h2>
-              <span className="text-[10px] font-mono-tabular text-[#8fa0b3]">/api/v1/alerts</span>
+              <span className="text-[10px] font-mono-tabular text-[#4A6072]">/api/v1/alerts</span>
             </div>
 
             {alerts.length > 0 ? (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {alerts.map((a) => {
                   const isCrit = a.severity === 'CRITICAL' || a.severity === 'DANGER' || a.severity === 'HIGH';
                   return (
                     <div
                       key={a.alert_id}
-                      className={`mg-subpanel rounded-lg p-3 border-l-4 space-y-1 ${
-                        isCrit ? 'border-l-red-500' : 'border-l-amber-500'
-                      }`}
+                      className={`oc-subpanel p-3.5 border-l-4 space-y-1 ${
+                        isCrit ? 'border-l-[#DC2626]' : 'border-l-[#F59E0B]'
+                      } ${isNoData ? '' : 'oc-alert-slide'}`}
                     >
                       <div className="flex items-center justify-between gap-2 text-[10px] font-mono-tabular">
                         <div className="flex items-center gap-1.5">
                           <span
-                            className={`font-bold px-1.5 py-0.5 rounded border ${
-                              isCrit
-                                ? 'bg-red-950 text-red-200 border-red-700'
-                                : 'bg-amber-950 text-amber-200 border-amber-700'
+                            className={`font-bold px-2 py-0.5 rounded-full ${
+                              isCrit ? 'bg-[#DC2626] text-white' : 'bg-[#F59E0B] text-[#14202A]'
                             }`}
                           >
                             {a.severity}
                           </span>
-                          <span className="text-white font-semibold">{a.type}</span>
+                          <span className="text-[#14202A] font-bold">{a.type}</span>
                         </div>
-                        <span className="text-[#8fa0b3]">{a.status}</span>
+                        <span className="text-[#4A6072]">{a.status}</span>
                       </div>
-                      <p className="text-xs text-[#cbd5e1] break-words">{a.message}</p>
-                      <div className="text-[10px] font-mono-tabular text-[#8fa0b3]">{a.alert_id}</div>
+                      <p className="text-xs text-[#14202A] break-words">{a.message}</p>
+                      <div className="text-[10px] font-mono-tabular text-[#4A6072]">{a.alert_id}</div>
                     </div>
                   );
                 })}
               </div>
             ) : (
-              <div className="mg-subpanel rounded-lg p-6 text-center text-xs text-[#8fa0b3]">
+              <div className="rounded-[16px] bg-[#E8EEF3]/70 border border-[#14202A]/10 p-8 text-center text-xs text-[#4A6072]">
                 No active alerts for {device.device_id}.
               </div>
             )}
@@ -536,10 +569,10 @@ export const DeviceDetailPage: React.FC = () => {
         </div>
 
         {/* TIMESTAMP FOOTER */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tabular text-[#8fa0b3] px-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tabular text-[#4A6072] px-1">
           <span>Vehicle telemetry fetched from /api/v1/devices/{device.device_id}</span>
           <span className="inline-flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-[#22D3EE]" aria-hidden="true" />
+            <Clock className="w-3.5 h-3.5 text-[#2A6F9A]" aria-hidden="true" />
             <span>
               {latestCv?.timestamp_ms
                 ? `Latest CV frame: ${new Date(latestCv.timestamp_ms).toLocaleString()}`
@@ -551,29 +584,3 @@ export const DeviceDetailPage: React.FC = () => {
     </div>
   );
 };
-
-interface MetricCardProps {
-  title: string;
-  value: string;
-  unit?: string;
-  icon?: React.ReactNode;
-  children?: React.ReactNode;
-}
-
-const MetricCard: React.FC<MetricCardProps> = ({ title, value, unit, icon, children }) => (
-  <div className="mg-panel rounded-xl p-4 flex flex-col justify-between min-w-0">
-    <div className="flex items-center justify-between gap-2 mb-2">
-      <span className="text-[10px] font-mono-tabular font-bold uppercase tracking-wider text-[#8fa0b3]">
-        {title}
-      </span>
-      {icon}
-    </div>
-    <div>
-      <div className="text-2xl font-bold font-mono-tabular text-white mg-value-transition truncate">
-        {value}
-      </div>
-      {unit && <div className="text-[11px] text-[#8fa0b3] mt-1 font-mono-tabular truncate">{unit}</div>}
-      {children}
-    </div>
-  </div>
-);

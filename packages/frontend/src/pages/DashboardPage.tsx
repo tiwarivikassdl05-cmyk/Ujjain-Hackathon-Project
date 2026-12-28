@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   Eye,
@@ -11,15 +11,12 @@ import {
   OctagonAlert,
   Play,
   Radio,
-  LayoutDashboard,
-  Compass,
-  LogOut,
   ShieldCheck,
 } from 'lucide-react';
 import { api } from '../api/client';
-import { useAuthStore } from '../store/auth_store';
 import { MineGuardMark } from '../components/MineGuardMark';
 import { OceanBackdrop } from '../components/OceanBackdrop';
+import { OceanDock } from '../components/OceanDock';
 import { HazardRadar, CVTelemetry } from '../components/HazardRadar';
 import { TelemetryTrendChart, TelemetryPoint } from '../components/TelemetryTrendChart';
 import { ExplainabilityDrawer, AlertEvidence } from '../components/ExplainabilityDrawer';
@@ -53,13 +50,10 @@ interface TimelineEvent {
   detail: string;
 }
 
-type TopTab = 'overview' | 'telemetry' | 'alerts';
+type TopTab = 'summary' | 'telemetry' | 'alerts';
 
 export const DashboardPage: React.FC = () => {
-  const navigate = useNavigate();
-  const clearToken = useAuthStore((s) => s.clearToken);
-
-  const [activeTab, setActiveTab] = useState<TopTab>('overview');
+  const [activeTab, setActiveTab] = useState<TopTab>('summary');
   const [devices, setDevices] = useState<DeviceItem[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
   const [cvData, setCvData] = useState<Record<string, CVTelemetry>>({});
@@ -227,19 +221,14 @@ export const DashboardPage: React.FC = () => {
   const handleTabSelect = (tab: TopTab) => {
     setActiveTab(tab);
     const idMap: Record<TopTab, string> = {
-      overview: 'mg-sec-overview',
+      summary: 'mg-sec-summary',
       telemetry: 'mg-sec-telemetry',
       alerts: 'mg-sec-alerts',
     };
     const el = document.getElementById(idMap[tab]);
-    if (el && tab !== 'overview') {
+    if (el && tab !== 'summary') {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  };
-
-  const handleLogout = () => {
-    clearToken();
-    navigate('/login');
   };
 
   const currentDevice = devices.find((d) => d.device_id === selectedDeviceId);
@@ -314,7 +303,7 @@ export const DashboardPage: React.FC = () => {
       ? '31–80 cm'
       : '> 80 cm';
 
-  const tabIndex = activeTab === 'overview' ? 0 : activeTab === 'telemetry' ? 1 : 2;
+  const tabIndex = activeTab === 'summary' ? 0 : activeTab === 'telemetry' ? 1 : 2;
   const activeDeviceId = selectedDeviceId || 'device001';
 
   return (
@@ -325,62 +314,7 @@ export const DashboardPage: React.FC = () => {
       <OceanBackdrop pauseMotion={isNoData} />
 
       {/* FLOATING DARK PILL DOCK — LEFT (#14202A) */}
-      <aside
-        aria-label="Primary navigation dock"
-        className="hidden lg:flex fixed left-4 top-4 bottom-4 w-[68px] rounded-[34px] bg-[#14202A] text-white flex-col items-center justify-between py-5 z-40 shadow-[0_22px_48px_-16px_rgba(20,32,42,0.55)]"
-      >
-        <div className="flex flex-col items-center gap-6">
-          <Link
-            to="/"
-            className="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center hover:bg-white/15 transition-colors"
-            title="MineGuard AI Dashboard"
-          >
-            <MineGuardMark className="w-7 h-7" />
-          </Link>
-
-          <nav className="flex flex-col items-center gap-3">
-            <Link
-              to="/"
-              title="Dashboard"
-              aria-label="Dashboard"
-              className="w-12 h-12 rounded-2xl bg-[#2A6F9A] text-white flex flex-col items-center justify-center gap-0.5 shadow-md transition-colors"
-            >
-              <LayoutDashboard className="w-5 h-5" aria-hidden="true" />
-              <span className="text-[9px] font-semibold">Dash</span>
-            </Link>
-
-            <Link
-              to={`/devices/${activeDeviceId}`}
-              title="Device Detail"
-              aria-label="Device"
-              className="w-12 h-12 rounded-2xl text-white/70 hover:text-white hover:bg-white/10 flex flex-col items-center justify-center gap-0.5 transition-colors"
-            >
-              <Cpu className="w-5 h-5" aria-hidden="true" />
-              <span className="text-[9px] font-semibold">Device</span>
-            </Link>
-
-            <Link
-              to="/overview"
-              title="Overview"
-              aria-label="Overview"
-              className="w-12 h-12 rounded-2xl text-white/70 hover:text-white hover:bg-white/10 flex flex-col items-center justify-center gap-0.5 transition-colors"
-            >
-              <Compass className="w-5 h-5" aria-hidden="true" />
-              <span className="text-[9px] font-semibold">Info</span>
-            </Link>
-          </nav>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleLogout}
-          title="Logout"
-          aria-label="Logout"
-          className="w-11 h-11 rounded-2xl text-white/65 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors"
-        >
-          <LogOut className="w-4 h-4" aria-hidden="true" />
-        </button>
-      </aside>
+      <OceanDock active="dashboard" deviceId={activeDeviceId} />
 
       {/* MAIN CONTENT SHELL */}
       <div className="relative z-10 lg:pl-[98px] pr-4 pl-4 sm:pr-6 sm:pl-6 lg:pr-6 pt-3 pb-6 max-w-[1520px] mx-auto space-y-3.5">
@@ -411,7 +345,7 @@ export const DashboardPage: React.FC = () => {
               className="absolute top-1 bottom-1 left-1 w-[calc(33.333%-2.67px)] rounded-full bg-[#14202A] shadow-sm transition-transform duration-200 ease-out"
               style={{ transform: `translateX(${tabIndex * 100}%)` }}
             />
-            {(['overview', 'telemetry', 'alerts'] as TopTab[]).map((tab) => (
+            {(['summary', 'telemetry', 'alerts'] as TopTab[]).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -442,7 +376,7 @@ export const DashboardPage: React.FC = () => {
               type="button"
               onClick={handleResume}
               disabled={commandBusy !== null}
-              className="min-h-[44px] px-5 sm:px-6 rounded-full bg-[#15803D] hover:bg-[#166534] active:bg-[#14532d] disabled:opacity-60 text-white border border-white/40 shadow-[0_10px_24px_-8px_rgba(21,128,61,0.45)] text-xs sm:text-sm font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[44px] px-5 sm:px-6 rounded-full bg-[#14202A] hover:bg-[#1E3140] active:bg-[#0d161d] disabled:opacity-60 text-white border border-white/30 shadow-[0_10px_24px_-8px_rgba(20,32,42,0.45)] text-xs sm:text-sm font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{commandBusy === 'resume' ? 'Sending...' : 'Resume'}</span>
@@ -498,7 +432,7 @@ export const DashboardPage: React.FC = () => {
         )}
 
         {/* PAGE TITLE & DEVICE SELECTOR */}
-        <div id="mg-sec-overview" className="flex flex-col md:flex-row md:items-end justify-between gap-2.5 pt-1">
+        <div id="mg-sec-summary" className="flex flex-col md:flex-row md:items-end justify-between gap-2.5 pt-1">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#14202A] leading-tight">
               Safety Command

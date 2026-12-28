@@ -21,16 +21,21 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 export const App: React.FC = () => {
   const sessionExpired = useAuthStore((s) => s.sessionExpired);
   const location = useLocation();
-  const isDashboardShell = location.pathname === '/' || location.pathname === '/devices';
+  const isOceanShell =
+    location.pathname === '/' ||
+    location.pathname === '/devices' ||
+    location.pathname.startsWith('/devices/') ||
+    location.pathname === '/overview' ||
+    location.pathname === '/login';
 
   return (
-    <div className={`flex flex-col min-h-screen ${isDashboardShell ? 'bg-[#E4EBF0] text-[#14202A]' : 'bg-[#0b0f14] text-gray-100'}`}>
+    <div className={`flex flex-col min-h-screen ${isOceanShell ? 'bg-[#E4EBF0] text-[#14202A]' : 'bg-[#0b0f14] text-gray-100'}`}>
       {sessionExpired && (
         <div className="bg-[#DC2626] text-white p-2 text-center text-sm font-semibold relative z-50">
           Session expired — please log in again
         </div>
       )}
-      {!isDashboardShell && <Navbar />}
+      {!isOceanShell && <Navbar />}
       <main className="flex-1">
         <Routes>
           <Route path="/overview" element={<LandingPage />} />
@@ -70,7 +75,7 @@ export const App: React.FC = () => {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
-      <StatusBar variant={isDashboardShell ? 'light' : 'dark'} />
+      <StatusBar variant={isOceanShell ? 'light' : 'dark'} />
     </div>
   );
 };
