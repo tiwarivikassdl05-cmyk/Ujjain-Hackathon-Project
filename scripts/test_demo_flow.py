@@ -2,15 +2,21 @@
 Test End-to-End SIH Demonstration Flow via Real Backend REST APIs
 Verifies: SAFE baseline -> developing anomaly -> WARNING -> CRITICAL -> Recommended Action -> Recovery -> Resolved
 """
+import os
 import sys
 import time
 import httpx
+from dotenv import load_dotenv
+
+load_dotenv()
 
 BASE_URL = "http://127.0.0.1:8000/api/v1"
 DEVICE_ID = "ESP_DEMO01"
 
 def login(client):
-    res = client.post(f"{BASE_URL}/auth/login", json={"username": "admin", "password": "changeme"})
+    username = os.environ["MINEGUARD_USERNAME"]
+    password = os.environ["MINEGUARD_PASSWORD"]
+    res = client.post(f"{BASE_URL}/auth/login", json={"username": username, "password": password})
     assert res.status_code == 200, f"Login failed: {res.text}"
     token = res.json()["access_token"]
     return {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
