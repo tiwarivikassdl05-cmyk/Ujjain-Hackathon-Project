@@ -190,10 +190,15 @@ export const DashboardPage: React.FC = () => {
       setCommandFeedback({ tone: 'ok', text: 'Emergency Stop sent to device001' });
       addTimelineEvent('ALERT', 'DANGER', 'Emergency Stop Sent', 'Sent cmd/stop active=true to device001');
       await fetchData();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Emergency stop failed:', err);
-      setCommandFeedback({ tone: 'err', text: 'Emergency Stop delivery failed' });
-      setError('Failed to send emergency stop to device001');
+      if (err?.response?.status === 503) {
+        setCommandFeedback({ tone: 'err', text: 'Emergency Stop failed (503): MQTT broker unreachable' });
+        setError('Emergency Stop could not be delivered to device001 (HTTP 503)');
+      } else {
+        setCommandFeedback({ tone: 'err', text: 'Emergency Stop delivery failed' });
+        setError('Failed to send emergency stop to device001');
+      }
     } finally {
       setCommandBusy(null);
     }
@@ -207,10 +212,15 @@ export const DashboardPage: React.FC = () => {
       setCommandFeedback({ tone: 'ok', text: 'Resume sent to device001' });
       addTimelineEvent('RESOLVE', 'SAFE', 'Resume Sent', 'Sent cmd/stop active=false to device001');
       await fetchData();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Resume failed:', err);
-      setCommandFeedback({ tone: 'err', text: 'Resume failed (admin & broker required)' });
-      setError('Failed to send resume to device001 (admin required)');
+      if (err?.response?.status === 503) {
+        setCommandFeedback({ tone: 'err', text: 'Resume failed (503): MQTT broker unreachable' });
+        setError('Resume could not be delivered to device001 (HTTP 503)');
+      } else {
+        setCommandFeedback({ tone: 'err', text: 'Resume failed (admin & broker required)' });
+        setError('Failed to send resume to device001 (admin required)');
+      }
     } finally {
       setCommandBusy(null);
     }
@@ -226,10 +236,37 @@ export const DashboardPage: React.FC = () => {
   const isServerConnected = safetyState.risk_state !== 'NO DATA';
   const hasReason = (code: string) => safetyState.reasons.includes(code);
 
+  // Per-input live flags: a stale/faulty/offline sensor link is ALWAYS grey and stopped,
+  // even when overall state is SAFE, CAUTION, or DANGER from another source (e.g. E-Stop).
+  const camFlowActive =
+    isServerConnected &&
+    !hasReason('CAMERA_NO_DATA') &&
+    !hasReason('CAMERA_FAULT') &&
+    !isCvStale;
+  const rangeFlowActive =
+    isServerConnected &&
+    !hasReason('RANGE_SENSOR_NO_DATA');
+  const camLinkStroke = !camFlowActive
+    ? '#6b7280'
+    : currentCv?.risk_state === 'DANGER'
+    ? '#ef4444'
+    : currentCv?.risk_state === 'CAUTION'
+    ? '#f59e0b'
+    : '#10b981';
+  const rangeLinkStroke = !rangeFlowActive
+    ? '#6b7280'
+    : hasReason('OBSTACLE_VERY_CLOSE')
+    ? '#ef4444'
+    : hasReason('OBSTACLE_AHEAD')
+    ? '#f59e0b'
+    : '#10b981';
+
   const cameraLinkStatus = !isServerConnected
     ? { label: 'NO DATA', dot: 'bg-gray-500', text: 'text-gray-300' }
-    : hasReason('CAMERA_NO_DATA') || hasReason('CAMERA_FAULT')
-    ? { label: 'CAUTION', dot: 'bg-amber-400', text: 'text-amber-300' }
+    : hasReason('CAMERA_NO_DATA') || isCvStale
+    ? { label: 'NO DATA', dot: 'bg-gray-500', text: 'text-gray-300' }
+    : hasReason('CAMERA_FAULT')
+    ? { label: 'FAULT', dot: 'bg-amber-400', text: 'text-amber-300' }
     : currentCv?.pipeline_status
     ? { label: currentCv.pipeline_status, dot: 'bg-emerald-400', text: 'text-emerald-300' }
     : { label: 'REPORTING', dot: 'bg-emerald-400', text: 'text-emerald-300' };
@@ -336,6 +373,7 @@ export const DashboardPage: React.FC = () => {
           <div className="max-w-[1600px] mx-auto mt-2 flex flex-wrap gap-2">
             {commandFeedback && (
               <div
+                role="alert"
                 className={`px-3 py-1.5 rounded-md border text-xs font-mono-tabular ${
                   commandFeedback.tone === 'ok'
                     ? 'bg-emerald-950/80 border-emerald-600/60 text-emerald-200'
@@ -548,26 +586,49 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Custom SVG live signal-flow diagram (driven by real /safety/state status) */}
-              <div className="mg-subpanel rounded-lg p-2.5" aria-label="Sensor fusion signal flow">
-                <svg viewBox="0 0 460 72" className="w-full h-auto" role="img" aria-label="Camera and range sensor feeding the 1 second backend safety loop">
-                  <rect x="4" y="14" width="114" height="44" rx="7" fill="#111821" stroke={cameraLinkStatus.label === 'NO DATA' ? '#4b5563' : cameraLinkStatus.label === 'CAUTION' ? '#f59e0b' : '#10b981'} strokeWidth="1.5" />
+              {/* Custom SVG signal-flow diagram (each link reflects its own live/stale state) */}
+              <div className="mg-subpanel rounded-lg p-2.5" aria-label="Worst-of safety rule signal flow">
+                <p className="text-[10px] text-[#8fa0b3] mb-1.5">
+                  Worst-of rule: picks the highest severity among camera, HC-SR04, and E-Stop (not ML sensor fusion).
+                </p>
+                <svg viewBox="0 0 460 72" className="w-full h-auto" role="img" aria-label="Camera and HC-SR04 inputs evaluated every second by the worst-of safety rule">
+                  <rect x="4" y="14" width="114" height="44" rx="7" fill="#111821" stroke={camLinkStroke} strokeWidth="1.5" />
                   <text x="61" y="33" textAnchor="middle" fill="#eef2f6" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">CAMERA</text>
-                  <text x="61" y="48" textAnchor="middle" fill="#8fa0b3" fontSize="9" fontFamily="JetBrains Mono, monospace">{cameraLinkStatus.label}</text>
+                  <text x="61" y="48" textAnchor="middle" fill={camFlowActive ? '#cbd5e1' : '#9ca3af'} fontSize="9" fontFamily="JetBrains Mono, monospace">{cameraLinkStatus.label}</text>
 
-                  <line x1="118" y1="36" x2="173" y2="36" stroke={isServerConnected && !hasReason('CAMERA_NO_DATA') ? '#10b981' : '#6b7280'} strokeWidth="2" className={isServerConnected ? 'mg-flow-dash' : ''} />
-                  <polygon points="173,32 181,36 173,40" fill={isServerConnected && !hasReason('CAMERA_NO_DATA') ? '#10b981' : '#6b7280'} />
+                  <line
+                    x1="118"
+                    y1="36"
+                    x2="173"
+                    y2="36"
+                    stroke={camLinkStroke}
+                    strokeWidth="2"
+                    className={camFlowActive ? 'mg-flow-dash' : ''}
+                    data-testid="cam-flow-line"
+                    data-active={camFlowActive ? 'true' : 'false'}
+                  />
+                  <polygon points="173,32 181,36 173,40" fill={camLinkStroke} />
 
                   <rect x="181" y="8" width="98" height="56" rx="8" fill="#111821" stroke={!isServerConnected ? '#4b5563' : safetyState.risk_state === 'DANGER' ? '#ef4444' : safetyState.risk_state === 'CAUTION' ? '#f59e0b' : '#10b981'} strokeWidth="2" />
-                  <text x="230" y="29" textAnchor="middle" fill="#8fa0b3" fontSize="8.5" fontFamily="JetBrains Mono, monospace">1 s LOOP</text>
+                  <text x="230" y="29" textAnchor="middle" fill="#8fa0b3" fontSize="8.5" fontFamily="JetBrains Mono, monospace">MAX RULE · 1s</text>
                   <text x="230" y="47" textAnchor="middle" fill="#eef2f6" fontSize="11.5" fontWeight="800" fontFamily="JetBrains Mono, monospace">{safetyState.risk_state}</text>
 
-                  <line x1="342" y1="36" x2="287" y2="36" stroke={isServerConnected && !hasReason('RANGE_SENSOR_NO_DATA') ? (hasReason('OBSTACLE_VERY_CLOSE') ? '#ef4444' : '#10b981') : '#6b7280'} strokeWidth="2" className={isServerConnected ? 'mg-flow-dash' : ''} />
-                  <polygon points="287,32 279,36 287,40" fill={isServerConnected && !hasReason('RANGE_SENSOR_NO_DATA') ? (hasReason('OBSTACLE_VERY_CLOSE') ? '#ef4444' : '#10b981') : '#6b7280'} />
+                  <line
+                    x1="342"
+                    y1="36"
+                    x2="287"
+                    y2="36"
+                    stroke={rangeLinkStroke}
+                    strokeWidth="2"
+                    className={rangeFlowActive ? 'mg-flow-dash' : ''}
+                    data-testid="range-flow-line"
+                    data-active={rangeFlowActive ? 'true' : 'false'}
+                  />
+                  <polygon points="287,32 279,36 287,40" fill={rangeLinkStroke} />
 
-                  <rect x="342" y="14" width="114" height="44" rx="7" fill="#111821" stroke={!isServerConnected || hasReason('RANGE_SENSOR_NO_DATA') ? '#4b5563' : hasReason('OBSTACLE_VERY_CLOSE') ? '#ef4444' : hasReason('OBSTACLE_AHEAD') ? '#f59e0b' : '#10b981'} strokeWidth="1.5" />
+                  <rect x="342" y="14" width="114" height="44" rx="7" fill="#111821" stroke={rangeLinkStroke} strokeWidth="1.5" />
                   <text x="399" y="33" textAnchor="middle" fill="#eef2f6" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">HC-SR04</text>
-                  <text x="399" y="48" textAnchor="middle" fill="#8fa0b3" fontSize="9" fontFamily="JetBrains Mono, monospace">{rangeZoneText}</text>
+                  <text x="399" y="48" textAnchor="middle" fill={rangeFlowActive ? '#cbd5e1' : '#9ca3af'} fontSize="9" fontFamily="JetBrains Mono, monospace">{rangeZoneText}</text>
                 </svg>
               </div>
 

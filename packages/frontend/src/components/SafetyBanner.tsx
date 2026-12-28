@@ -130,7 +130,7 @@ export const SafetyBanner: React.FC<SafetyBannerProps> = ({ onStateChange }) => 
 
       <div className="lg:text-right font-mono-tabular shrink-0 border-t lg:border-t-0 border-white/20 pt-3 lg:pt-0">
         <div className="text-[10px] font-bold tracking-widest uppercase text-white/80">
-          Fused Vehicle State
+          Combined Vehicle State
         </div>
         <div className="text-lg sm:text-xl font-bold mt-0.5">
           {meta.badge}
