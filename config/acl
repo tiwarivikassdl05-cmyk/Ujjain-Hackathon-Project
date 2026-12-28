@@ -1,0 +1,9 @@
+user backend
+topic readwrite mineguard/#
+
+user camera
+topic write mineguard/device001/cv-telemetry
+
+user vehicle
+topic write mineguard/device001/range
+topic read mineguard/device001/cmd/#
