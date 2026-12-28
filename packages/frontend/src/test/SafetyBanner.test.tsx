@@ -1,15 +1,59 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import api from '../api/axios_client';
 import { SafetyBanner } from '../components/SafetyBanner';
 import { HazardRadar } from '../components/HazardRadar';
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('SafetyBanner', () => {
-  it('shows NO DATA when the backend is unreachable', async () => {
+  it('shows NO DATA in grey when the backend is unreachable', async () => {
     vi.spyOn(api, 'get').mockRejectedValueOnce(new Error('Network down'));
     render(<SafetyBanner />);
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent('NO DATA');
+      const status = screen.getByRole('status');
+      expect(status).toHaveTextContent('NO DATA');
+      expect(status.className).toContain('bg-gray-600');
+    });
+  });
+
+  it('shows SAFE in green with no danger pulse', async () => {
+    vi.spyOn(api, 'get').mockResolvedValueOnce({ data: { risk_state: 'SAFE', reasons: [] } });
+    render(<SafetyBanner />);
+    await waitFor(() => {
+      const status = screen.getByRole('status');
+      expect(status).toHaveTextContent('SAFE');
+      expect(status.className).toContain('bg-emerald-600');
+      expect(status.className).not.toContain('mg-danger-pulse');
+    });
+  });
+
+  it('shows CAUTION in amber with reasons', async () => {
+    vi.spyOn(api, 'get').mockResolvedValueOnce({
+      data: { risk_state: 'CAUTION', reasons: ['LOW_VISIBILITY'] },
+    });
+    render(<SafetyBanner />);
+    await waitFor(() => {
+      const status = screen.getByRole('status');
+      expect(status).toHaveTextContent('CAUTION');
+      expect(status).toHaveTextContent('LOW_VISIBILITY');
+      expect(status.className).toContain('bg-amber-600');
+    });
+  });
+
+  it('shows DANGER in red with calm pulse', async () => {
+    vi.spyOn(api, 'get').mockResolvedValueOnce({
+      data: { risk_state: 'DANGER', reasons: ['OBSTACLE_VERY_CLOSE'] },
+    });
+    render(<SafetyBanner />);
+    await waitFor(() => {
+      const status = screen.getByRole('status');
+      expect(status).toHaveTextContent('DANGER');
+      expect(status).toHaveTextContent('OBSTACLE_VERY_CLOSE');
+      expect(status.className).toContain('bg-red-600');
+      expect(status.className).toContain('mg-danger-pulse');
     });
   });
 });

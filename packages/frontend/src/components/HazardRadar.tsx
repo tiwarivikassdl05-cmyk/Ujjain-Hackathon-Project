@@ -38,11 +38,24 @@ interface HazardRadarProps {
 export const HazardRadar: React.FC<HazardRadarProps> = ({ cvData, isStale = false }) => {
   if (!cvData || isStale) {
     return (
-      <div className="bg-gray-800 border border-gray-600 rounded-xl p-8 text-center text-gray-200 shadow-xl">
-        <div className="text-2xl font-black tracking-wider uppercase">NO DATA</div>
-        <p className="mt-2 text-xs font-mono text-gray-400">
-          {isStale ? 'Camera feed is stale or offline.' : 'No camera telemetry received yet.'}
-        </p>
+      <div className="mg-panel rounded-xl overflow-hidden shadow-lg mg-enter">
+        <div className="bg-[#0d131a] px-4 py-2.5 border-b border-[#24303e] flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <Video className="w-4 h-4 text-[#8fa0b3]" aria-hidden="true" />
+            <span className="text-[11px] font-mono-tabular font-bold text-[#8fa0b3] tracking-wider uppercase">
+              Camera Perception &amp; Hazard Radar
+            </span>
+          </div>
+          <span className="text-[10px] font-mono-tabular font-bold px-2 py-0.5 rounded bg-gray-700/70 text-gray-200 border border-gray-500/50">
+            OFFLINE
+          </span>
+        </div>
+        <div className="p-10 text-center bg-[#0f151d]">
+          <div className="text-2xl font-black font-mono-tabular tracking-wider uppercase text-gray-200">NO DATA</div>
+          <p className="mt-2 text-xs font-mono-tabular text-gray-400">
+            {isStale ? 'Camera feed is stale or offline.' : 'No camera telemetry received yet.'}
+          </p>
+        </div>
       </div>
     );
   }
@@ -64,22 +77,22 @@ export const HazardRadar: React.FC<HazardRadarProps> = ({ cvData, isStale = fals
   let advisoryIcon = <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />;
 
   if (riskState === 'DANGER' || riskState === 'CRITICAL') {
-    advisoryText = 'EMERGENCY_STOP: Immediate collision hazard or atmospheric blindness. Engage vehicle brakes & trip conveyor.';
-    advisoryBg = 'bg-red-950/90 border-red-600 text-red-200 animate-pulse';
-    advisoryIcon = <ShieldAlert className="w-5 h-5 text-red-400 shrink-0" />;
+    advisoryText = 'EMERGENCY_STOP: Immediate collision hazard or zero visibility. Clear lane immediately.';
+    advisoryBg = 'bg-red-950/90 border-red-500/80 text-red-100';
+    advisoryIcon = <ShieldAlert className="w-5 h-5 text-red-400 shrink-0" aria-hidden="true" />;
   } else if (riskState === 'CAUTION') {
-    advisoryText = 'REDUCE_SPEED: Maximum 15 km/h. Maintain elevated distance, sound proximity horn & activate auxiliary fog lamps.';
-    advisoryBg = 'bg-amber-950/90 border-amber-600 text-amber-200';
-    advisoryIcon = <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />;
+    advisoryText = 'REDUCE_SPEED: Low visibility or object ahead. Slow down and stay alert.';
+    advisoryBg = 'bg-amber-950/90 border-amber-500/80 text-amber-100';
+    advisoryIcon = <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" aria-hidden="true" />;
   }
 
   // Atmospheric fog simulation opacity based on visibility score (0.0 = total blindness, 1.0 = clear)
   const fogOpacity = Math.max(0, Math.min(0.88, (1.0 - visScore) * 0.92));
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col shadow-xl">
+    <div className="mg-panel rounded-xl overflow-hidden flex flex-col shadow-lg mg-enter">
       {/* Viewport Header */}
-      <div className="bg-slate-950/90 px-4 py-3 border-b border-slate-850 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="bg-[#0d131a] px-4 py-2.5 border-b border-[#24303e] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-center space-x-2.5">
           <div className="p-1.5 rounded-md bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
             <Video className="w-4 h-4" />
@@ -153,11 +166,11 @@ export const HazardRadar: React.FC<HazardRadarProps> = ({ cvData, isStale = fals
         </div>
 
         {/* Top-Left Telemetry Overlay Badge */}
-        <div className={`absolute top-2 left-2 z-20 bg-slate-950/80 backdrop-blur-sm px-2.5 py-1 rounded text-[10px] font-mono border flex items-center space-x-1.5 
+        <div className={`absolute top-2 left-2 z-20 bg-[#0b0f14]/85 backdrop-blur-sm px-2.5 py-1 rounded text-[10px] font-mono-tabular border flex items-center space-x-1.5 
           ${activeCv.pipeline_status === 'LIVE' ? 'border-emerald-600/50 text-emerald-300' : 
-            activeCv.pipeline_status === 'OFFLINE' ? 'border-rose-600/50 text-rose-300' : 'border-slate-800 text-slate-300'}`}>
-          <Scan className={`w-3 h-3 ${activeCv.pipeline_status === 'LIVE' ? 'text-emerald-400' : activeCv.pipeline_status === 'OFFLINE' ? 'text-rose-400' : 'text-cyan-400'}`} />
-          <span>{activeCv.pipeline_status === 'HEALTHY' ? 'SIMULATED' : activeCv.pipeline_status} CAM-01 • 30 FPS • MobileNet</span>
+            activeCv.pipeline_status === 'OFFLINE' ? 'border-red-600/50 text-red-300' : 'border-[#24303e] text-slate-300'}`}>
+          <Scan className={`w-3 h-3 ${activeCv.pipeline_status === 'LIVE' ? 'text-emerald-400' : activeCv.pipeline_status === 'OFFLINE' ? 'text-red-400' : 'text-cyan-400'}`} aria-hidden="true" />
+          <span>{activeCv.pipeline_status} · {activeCv.device_id} · YOLOv8n</span>
         </div>
 
         {/* Top-Right FOV & State Badge */}
@@ -244,7 +257,7 @@ export const HazardRadar: React.FC<HazardRadarProps> = ({ cvData, isStale = fals
       </div>
 
       {/* Atmospheric Visibility & Hazard Details Bar */}
-      <div className="p-4 space-y-4 bg-slate-900/90">
+      <div className="p-4 space-y-4 bg-[#111821]">
         {/* Visibility Score Bar */}
         <div>
           <div className="flex justify-between items-center text-xs mb-1.5">
@@ -256,14 +269,14 @@ export const HazardRadar: React.FC<HazardRadarProps> = ({ cvData, isStale = fals
               {(visScore * 100).toFixed(0)}% ({visState})
             </span>
           </div>
-          <div className="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden flex">
+          <div className="w-full bg-[#1f2937] h-2.5 rounded-full overflow-hidden flex">
             <div
-              className={`h-full transition-all duration-500 rounded-full ${
+              className={`h-full mg-value-transition rounded-full ${
                 visScore >= 0.6
                   ? 'bg-emerald-500'
                   : visScore >= 0.3
                   ? 'bg-amber-500'
-                  : 'bg-rose-500'
+                  : 'bg-red-500'
               }`}
               style={{ width: `${Math.min(100, Math.max(0, visScore * 100))}%` }}
             />
@@ -295,9 +308,10 @@ export const HazardRadar: React.FC<HazardRadarProps> = ({ cvData, isStale = fals
               {activeCv.reason_codes.map((code, idx) => (
                 <span
                   key={idx}
-                  className="px-2 py-0.5 bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[11px] rounded"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#161f2b] border border-amber-500/40 text-amber-300 font-mono-tabular text-[11px] rounded"
                 >
-                  ⚠️ {code}
+                  <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>{code}</span>
                 </span>
               ))}
             </div>
