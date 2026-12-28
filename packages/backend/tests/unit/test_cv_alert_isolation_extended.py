@@ -158,8 +158,15 @@ def test_cv_danger_when_warning_exists(client: TestClient, auth_headers: dict, d
         state, reasons = safety.evaluate()
         assert state == "DANGER"
         sync_alerts(db_session, state, reasons)
-    crit = db_session.query(Alert).filter(Alert.device_id == dev_id, Alert.status == "ACTIVE", Alert.severity == "CRITICAL", Alert.type == "DANGER").all()
-    assert len(crit) == 1
+    active = db_session.query(Alert).filter(Alert.device_id == dev_id, Alert.status == "ACTIVE").all()
+    assert len(active) == 1
+    assert active[0].severity == "CRITICAL"
+    assert active[0].type == "DANGER"
+    warning = db_session.query(Alert).filter(Alert.device_id == dev_id, Alert.status == "ACTIVE", Alert.severity == "WARNING").first()
+    assert warning is None
+    resolved_warnings = db_session.query(Alert).filter(Alert.device_id == dev_id, Alert.status == "RESOLVED", Alert.severity == "WARNING").all()
+    assert len(resolved_warnings) == 1
+    assert resolved_warnings[0].resolved_at is not None
 
 # F. Existing alerts_api tests remain passing (implicitly verified by full test suite)
 

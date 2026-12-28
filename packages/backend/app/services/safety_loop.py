@@ -36,6 +36,9 @@ def sync_alerts(db, state, reasons):
         covered = any(a.severity in (severity, "CRITICAL") for a in open_alerts)
         exists = db.query(Device).filter(Device.device_id == settings.vehicle_id).first()
         if exists and not covered:
+            if severity == "CRITICAL":
+                for a in open_alerts:
+                    a.status, a.resolved_at = "RESOLVED", time.time()
             db.add(Alert(
                 alert_id=f"ALT_CV_{int(time.time() * 1000)}_{uuid.uuid4().hex[:6]}",
                 device_id=settings.vehicle_id, severity=severity, type=state,
