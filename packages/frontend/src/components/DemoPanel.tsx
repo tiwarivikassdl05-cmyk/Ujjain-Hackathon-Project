@@ -51,7 +51,7 @@ export const DemoPanel: React.FC = () => {
 
   return (
     <section className="rounded-xl border border-amber-500 p-5 space-y-4">
-      <div className="font-bold text-amber-400">
+      <div className="font-bold text-amber-700">
         SIMULATION MODE · sensor values are simulated, safety logic is real
       </div>
       <div className="flex flex-wrap gap-2">

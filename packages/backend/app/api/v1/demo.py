@@ -68,7 +68,7 @@ def tick():
             device.last_seen_at, device.online, device.state = time.time(), 1, "RUNNING"
             ingest_cv_telemetry_payload(db, CVTelemetrySchema(
                 device_id=VEHICLE, timestamp_ms=now, sequence_no=now, pipeline_status=status,
-                risk_state="CAUTION", reason_codes=["DEMO"],
+                risk_state=safety.evaluate()[0], reason_codes=["DEMO"],
                 vision={"visibility_score": {"CLEAR": 0.9, "REDUCED": 0.5, "LOW": 0.15}[r["visibility"]],
                         "visibility_state": r["visibility"], "objects": r["objects"]}))
             db.commit()
