@@ -14,6 +14,11 @@ function mockDashboardApis(opts: {
   resumeStatus?: number;
 }) {
   vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+    if (url === '/demo/state') {
+      const err: any = new Error('Not Found');
+      err.response = { status: 404 };
+      throw err;
+    }
     if (url === '/safety/state') return { data: opts.safety };
     if (url === '/devices') return { data: { devices: [{ device_id: 'device001', name: 'Dumper 01', online: true }] } };
     if (url === '/alerts') return { data: { alerts: [] } };

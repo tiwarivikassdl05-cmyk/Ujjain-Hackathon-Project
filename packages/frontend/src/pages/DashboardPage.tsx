@@ -21,6 +21,7 @@ import { HazardRadar, CVTelemetry } from '../components/HazardRadar';
 import { TelemetryTrendChart, TelemetryPoint } from '../components/TelemetryTrendChart';
 import { ExplainabilityDrawer, AlertEvidence } from '../components/ExplainabilityDrawer';
 import { SafetyBanner, SafetyStatePayload } from '../components/SafetyBanner';
+import { DemoPanel } from '../components/DemoPanel';
 
 interface DeviceItem {
   device_id: string;
@@ -473,6 +474,7 @@ export const DashboardPage: React.FC = () => {
 
         {/* FULL-WIDTH SAFETY STATUS BANNER (MOST PROMINENT ELEMENT) */}
         <SafetyBanner onStateChange={handleSafetyStateChange} />
+        <DemoPanel />
 
         {/* FOUR SOLID OCEAN METRIC TILES (NO COUNT-UP ANIMATIONS) */}
         <section aria-label="Primary sensor metrics" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">

@@ -50,6 +50,7 @@ def sync_alerts(db, state, reasons):
 
 
 def publish_state(state, reasons):
+    if settings.demo_mode: return
     publish.single(
         f"mineguard/{settings.vehicle_id}/cmd/risk",
         payload=json.dumps({"risk_state": state}), qos=1,

@@ -38,9 +38,14 @@ async def lifespan(app: FastAPI):
     status_task = asyncio.create_task(monitor_device_status())
     
     safety_task = asyncio.create_task(run_safety_loop())
+    if settings.demo_mode:
+        from app.api.v1.demo import run_demo
+        demo_task = asyncio.create_task(run_demo())
 
     yield
 
+    if settings.demo_mode:
+        demo_task.cancel()
     safety_task.cancel()
     
     status_task.cancel()

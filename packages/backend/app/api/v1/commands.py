@@ -35,7 +35,8 @@ def emergency_stop(device_id: str, req: EStopRequest, db: Session = Depends(get_
     try:
         import paho.mqtt.publish as publish
         safety.estop = True
-        publish.single(f"mineguard/{device_id}/cmd/stop", payload=json.dumps({"active": True}), hostname=settings.mqtt_host, port=settings.mqtt_port, qos=1, retain=True, auth=mqtt_auth())
+        if not settings.demo_mode:
+            publish.single(f"mineguard/{device_id}/cmd/stop", payload=json.dumps({"active": True}), hostname=settings.mqtt_host, port=settings.mqtt_port, qos=1, retain=True, auth=mqtt_auth())
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Failed to deliver command to MQTT broker")
 
@@ -64,7 +65,8 @@ def resume_device(device_id: str, db: Session = Depends(get_db), current_user: d
     
     try:
         import paho.mqtt.publish as publish
-        publish.single(f"mineguard/{device_id}/cmd/stop", payload=json.dumps({"active": False}), hostname=settings.mqtt_host, port=settings.mqtt_port, qos=1, retain=True, auth=mqtt_auth())
+        if not settings.demo_mode:
+            publish.single(f"mineguard/{device_id}/cmd/stop", payload=json.dumps({"active": False}), hostname=settings.mqtt_host, port=settings.mqtt_port, qos=1, retain=True, auth=mqtt_auth())
         safety.estop = False
     except Exception:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Failed to deliver command to MQTT broker")

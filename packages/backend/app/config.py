@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     mqtt_username: str = ""
     mqtt_password: str = ""
     vehicle_id: str = "device001"
+    demo_mode: bool = False
 
     # JWT
     jwt_secret_key: str = "CHANGE_ME_IN_PRODUCTION_THIS_IS_NOT_SAFE"
